@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Evelynn Lite — an agent's memory, made visible</title>
+  <style>
+    :root {
+      --bg: #12131a;
+      --panel: #1a1c25;
+      --line: #2a2d3a;
+      --text: #e6e7ec;
+      --muted: #8b8fa3;
+      --accent: #7dd3c0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { margin: 0 0 .25rem; font-size: 1.25rem; font-weight: 600; }
+    header p { margin: 0; color: var(--muted); font-size: .9rem; }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--line);
+      min-height: calc(100vh - 90px);
+    }
+    section { background: var(--panel); padding: 1.5rem 2rem; }
+    h2 {
+      margin: 0 0 1rem;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .placeholder { color: var(--muted); font-size: .9rem; }
+    .status { display: flex; align-items: center; gap: .5rem; margin-top: 1.5rem; font-size: .85rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--accent); }
+    .dot.down { background: #e06c75; }
+    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Evelynn Lite</h1>
+    <p>Watch an agent's memory being built, forgotten and recalled.</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Conversation</h2>
+      <p class="placeholder">Nothing here yet — step 2 of the plan.</p>
+      <div class="status">
+        <span class="dot" id="dot"></span>
+        <span id="server">checking server…</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Memory</h2>
+      <p class="placeholder">
+        This panel will show what the agent writes down, what it turns into memories,
+        and which memories come back — with the reason why.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    // The skeleton proves itself: if the server is unreachable, the page says so
+    // instead of looking empty. "Empty" and "broken" must never look the same.
+    fetch("/health")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))))
+      .then((data) => {
+        document.getElementById("dot").className = "dot ok";
+        document.getElementById("server").textContent = "server " + data.status;
+      })
+      .catch((err) => {
+        document.getElementById("dot").className = "dot down";
+        document.getElementById("server").textContent = "server unreachable — " + err.message;
+      });
+  </script>
+</body>
+</html>

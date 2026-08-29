@@ -1,0 +1,176 @@
+# Evelynn Lite — plan de construction
+
+> Écrit le 2026-08-29, avant toute ligne de code.
+> Projet **distinct** d'Evelynn : aucun code n'est extrait, tout est réécrit en petit.
+
+---
+
+## 1. Ce que c'est
+
+Une page web unique, lancée par `docker compose up`, qui montre **comment une mémoire
+d'agent se construit, s'oublie et se rappelle**.
+
+Le visiteur branche son propre modèle Ollama, parle à une petite Evelynn, et **voit la
+mémoire travailler à côté de la conversation**.
+
+## 2. Ce que ça démontre
+
+Le projet ne montre pas des fonctionnalités. Il montre **des partis pris** — ce qui sépare
+une mémoire d'agent d'un simple historique de conversation.
+
+**Parler n'écrit pas de souvenir.** La conversation produit des notes brutes, rien de plus.
+C'est un traitement séparé, plus tard, qui les transforme en connaissances. C'est le point
+le plus contre-intuitif, donc celui qu'il faut mettre en scène.
+
+**Les souvenirs ne sont pas tous de même nature.** Un épisode raconté n'est pas un fait
+détaché de son moment. Deux mémoires distinctes, pas un sac unique.
+
+**Le rappel s'explique.** Chaque souvenir remonté affiche *pourquoi* il a été choisi —
+son score et son motif. C'est le reproche classique fait aux mémoires vectorielles, et
+c'est la meilleure réponse du projet.
+
+**La pertinence n'est pas la recherche de mots.** Les deux voies s'affichent côte à côte :
+ce que trouvent les mots-clés, ce que trouve le sens. Le visiteur voit la différence en
+une ligne, sans qu'on la lui explique.
+
+**L'oubli est une décision.** Un souvenir peut s'éteindre sans être supprimé — invisible au
+rappel, toujours présent, réactivable.
+
+Si ces cinq choses sont visibles en lançant le conteneur, le squelette est là.
+
+## 3. Ce que ça n'est **pas**
+
+**Pas un espace de travail IA.** Pas de documents, pas d'agents, pas de recherche web, pas
+de notes, pas de calendrier. Ces projets existent déjà et sont bien meilleurs sur ce
+terrain. Ici, une seule idée, montrée mieux que partout ailleurs.
+
+**Pas Mnemis bis.** [Mnemis](https://github.com/QuentinHamonic/Mnemis) montre déjà le
+*retrieval* — BM25, fusion, reclassement. Evelynn Lite montre le **cycle** : écrire,
+consolider, oublier, rappeler. Les deux se répondent, le README y renvoie.
+
+**Pas une Evelynn amputée.** Aucune extraction depuis le dépôt Evelynn. Réécrire en petit
+coûte dix fois moins cher et donne un résultat lisible.
+
+**Pas une preuve que je sais coder.** L'objet est de montrer que **le squelette existe**.
+La preuve de code, c'est Mnemis et `projet-jpa`.
+
+La phrase à garder en tête du README, celle qui protège du glissement :
+
+> Ce projet ne cherche pas à être un espace de travail IA. Il montre une seule chose :
+> comment une mémoire d'agent se construit, s'oublie et se rappelle — et pourquoi.
+
+## 4. Décisions actées
+
+**Une seule page**, coupée en deux : la conversation à gauche, la mémoire en direct à
+droite.
+
+**Aucun modèle fourni.** L'utilisateur branche le sien : on interroge son Ollama, on liste
+les modèles qu'il a **déjà**, il choisit dans un menu. Rien à saisir, rien à deviner. Un
+champ « API compatible OpenAI » reste disponible en repli discret, pour ne pas exclure ceux
+qui n'ont pas Ollama.
+
+**Les embeddings passent par Ollama aussi.** Le même serveur expose une API d'embeddings :
+zéro dépendance ajoutée au conteneur, pas de `torch`, pas de bibliothèque de modèles. Le
+modèle d'embedding est téléchargé par l'utilisateur, comme son modèle de chat.
+
+**Pas de base vectorielle.** Les vecteurs vivent dans SQLite, la similarité se calcule en
+`numpy` sur l'ensemble des souvenirs. Instantané jusqu'à plusieurs milliers d'entrées — et
+une base vectorielle ici doublonnerait Mnemis pour rien.
+
+**Pas de framework front.** Une page HTML et un peu de JavaScript. FastAPI et SQLite côté
+serveur, comme Evelynn, en dix fois plus simple.
+
+## 5. Les étapes
+
+Chacune a un **critère de fin observable**. Une étape n'est finie que lorsqu'on peut le
+constater, pas lorsque le code est écrit.
+
+### Étape 0 — Le squelette qui tourne
+
+Docker, une page presque vide, un point de santé.
+
+*Pourquoi en premier, alors qu'il n'y a rien à montrer :* c'est cette étape qui décide si
+« n'importe qui peut lancer » est vrai. Si elle est bâclée, tout le reste est invisible pour
+celui qui clone. On branche le chemin complet avant de le remplir.
+
+**Fini quand** : sur une machine vierge, `git clone` puis `docker compose up` ouvre une page
+qui répond.
+
+### Étape 1 — Brancher son modèle
+
+On interroge l'Ollama de l'utilisateur, on liste ses modèles, il en choisit un. Un bouton
+teste la connexion et le dit.
+
+*C'est la première chose qu'un visiteur fera, donc la première à ne pas rater.*
+
+**Fini quand** : un utilisateur qui a Ollama voit ses propres modèles dans la liste et
+obtient une réponse du modèle choisi. Un utilisateur sans Ollama voit un message clair, pas
+un écran vide.
+
+### Étape 2 — Parler, et ne rien mémoriser
+
+Un chat minimal. À droite : « notes brutes : 4 messages ». Rien d'autre.
+
+*Volontairement décevant.* C'est le point pédagogique : parler ne mémorise pas.
+
+**Fini quand** : on échange trois messages et la colonne de droite ne montre que des notes.
+
+### Étape 3 — Consolider
+
+Un bouton « Digérer », déclenché par le visiteur lui-même. Les notes deviennent un épisode
+et des faits, qui **apparaissent** à droite.
+
+*C'est le cœur de la démonstration — le moment de bascule.*
+
+**Fini quand** : après le clic, des souvenirs structurés apparaissent, et les notes brutes
+restent visibles à part.
+
+### Étape 4 — Rappeler, avec les raisons
+
+À la question suivante, la colonne de droite montre **quels souvenirs sont entrés dans le
+prompt**, avec leur score et leur motif. Les deux voies de recherche s'affichent côte à
+côte : mots-clés et sens.
+
+**Fini quand** : une question formulée avec d'autres mots que le souvenir le retrouve quand
+même, et que l'écran montre pourquoi.
+
+**Si le projet s'arrête ici, il est déjà complet.** Le squelette est visible.
+
+### Étape 5 — Oublier *(bonus)*
+
+Un souvenir peut s'éteindre : grisé, absent du rappel, toujours en base, réactivable.
+
+**Fini quand** : on éteint un souvenir, il disparaît des rappels suivants sans disparaître
+de l'écran.
+
+### Étape 6 — Le README
+
+Il porte la moitié de la valeur : les partis pris, pourquoi la consolidation est différée,
+pourquoi le rappel est explicable. C'est ce qu'on lira **avant** de lancer le conteneur.
+
+**Fini quand** : quelqu'un qui ne lance pas le projet comprend quand même ce qu'il défend.
+
+## 6. Points de friction connus
+
+Ils sont écrits ici parce qu'ils font échouer les premiers lancements, et qu'on les
+traitera au moment où ils tombent — pas après.
+
+**Ollama n'est pas joignable depuis le conteneur par `localhost`.** Il tourne sur la machine
+hôte. Il faut `host.docker.internal` (ou son équivalent Linux), et rendre l'adresse
+configurable. À traiter dès l'étape 1 : c'est le piège classique du premier lancement.
+
+**L'utilisateur n'aura pas de modèle d'embedding installé**, et il ne le saura pas. La liste
+doit distinguer les modèles de chat et d'embedding. Sans modèle d'embedding, l'application
+**le dit** et retombe sur la recherche par mots-clés — jamais un écran vide, jamais un
+plantage.
+
+**La colonne de droite est le vrai travail.** Pas la mémoire : sa mise en scène. Quoi
+afficher, dans quel ordre, avec quels mots. C'est là que le projet réussit ou échoue, et
+c'est ce qui prendra le plus de temps.
+
+## 7. Hors périmètre
+
+Voix, avatar, Discord, Twitch, vision, agents, outils, authentification, comptes,
+multi-utilisateur, déploiement distant. Rien de tout cela n'entre, même « juste un peu ».
+
+Une idée qui surgit pendant le travail devient une ligne dans ce fichier, jamais du code.

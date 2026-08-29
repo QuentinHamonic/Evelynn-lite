@@ -1,0 +1,23 @@
+services:
+  evelynn-lite:
+    build: .
+    # Bound to the loopback interface on purpose: this demo has no authentication,
+    # so it must not be reachable from the local network. Change this only if you
+    # know what you are exposing.
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      # Where the user's own Ollama lives. From inside a container, "localhost" is
+      # the container itself — the host is reached through host.docker.internal.
+      # Used from step 1 on; declared here so the first run already carries it.
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      # Makes host.docker.internal resolve on Linux too, where it is not built in.
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    restart: unless-stopped
