@@ -55,7 +55,7 @@ Built in public, one step at a time. See [PLAN.md](PLAN.md) for the full plan an
 counts as "done" for each step.
 
 - [x] **Step 0** — the skeleton runs: Docker, one page, a health probe *(verified: container healthy, non-root, loopback-only)*
-- [ ] **Step 1** — plug in your own model
+- [x] **Step 1** — plug in your own model *(verified: 15 chat models + 1 embedding model listed from a real Ollama through the container, generation answered in 10s)*
 - [ ] **Step 2** — talk, and store nothing but notes
 - [ ] **Step 3** — consolidate: notes become memories
 - [ ] **Step 4** — recall, with reasons

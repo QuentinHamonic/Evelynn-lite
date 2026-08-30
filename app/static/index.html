@@ -12,6 +12,8 @@
       --text: #e6e7ec;
       --muted: #8b8fa3;
       --accent: #7dd3c0;
+      --warn: #e0a458;
+      --bad: #e06c75;
     }
     * { box-sizing: border-box; }
     body {
@@ -20,10 +22,7 @@
       color: var(--text);
       font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
     }
-    header {
-      padding: 1.5rem 2rem;
-      border-bottom: 1px solid var(--line);
-    }
+    header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--line); }
     h1 { margin: 0 0 .25rem; font-size: 1.25rem; font-weight: 600; }
     header p { margin: 0; color: var(--muted); font-size: .9rem; }
     main {
@@ -36,17 +35,35 @@
     section { background: var(--panel); padding: 1.5rem 2rem; }
     h2 {
       margin: 0 0 1rem;
-      font-size: .75rem;
-      font-weight: 600;
-      letter-spacing: .08em;
-      text-transform: uppercase;
+      font-size: .75rem; font-weight: 600;
+      letter-spacing: .08em; text-transform: uppercase;
       color: var(--muted);
     }
     .placeholder { color: var(--muted); font-size: .9rem; }
-    .status { display: flex; align-items: center; gap: .5rem; margin-top: 1.5rem; font-size: .85rem; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .dot.ok { background: var(--accent); }
-    .dot.down { background: #e06c75; }
+    label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .4rem; }
+    select, button {
+      font: inherit;
+      background: #22252f;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: .5rem .7rem;
+    }
+    select { width: 100%; max-width: 420px; }
+    button { cursor: pointer; margin-top: .8rem; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: .5; cursor: default; }
+    .field { margin-bottom: 1.5rem; }
+    .note { font-size: .82rem; margin-top: .5rem; }
+    .note.warn { color: var(--warn); }
+    .note.bad { color: var(--bad); }
+    .note.ok { color: var(--accent); }
+    .reply {
+      margin-top: 1rem; padding: .8rem 1rem;
+      background: #22252f; border-left: 2px solid var(--accent); border-radius: 4px;
+      font-size: .9rem; white-space: pre-wrap;
+    }
+    code { background: #22252f; padding: .1rem .35rem; border-radius: 4px; font-size: .85em; }
     @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -58,11 +75,24 @@
 
   <main>
     <section>
-      <h2>Conversation</h2>
-      <p class="placeholder">Nothing here yet — step 2 of the plan.</p>
-      <div class="status">
-        <span class="dot" id="dot"></span>
-        <span id="server">checking server…</span>
+      <h2>Your model</h2>
+
+      <div class="field">
+        <label for="chat-model">Chat model</label>
+        <select id="chat-model" disabled>
+          <option>loading…</option>
+        </select>
+        <div class="note" id="chat-note"></div>
+        <button id="test" disabled>Say hello</button>
+        <div class="reply" id="reply" hidden></div>
+      </div>
+
+      <div class="field">
+        <label for="embed-model">Embedding model</label>
+        <select id="embed-model" disabled>
+          <option>loading…</option>
+        </select>
+        <div class="note" id="embed-note"></div>
       </div>
     </section>
 
@@ -76,18 +106,89 @@
   </main>
 
   <script>
-    // The skeleton proves itself: if the server is unreachable, the page says so
-    // instead of looking empty. "Empty" and "broken" must never look the same.
-    fetch("/health")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))))
-      .then((data) => {
-        document.getElementById("dot").className = "dot ok";
-        document.getElementById("server").textContent = "server " + data.status;
-      })
-      .catch((err) => {
-        document.getElementById("dot").className = "dot down";
-        document.getElementById("server").textContent = "server unreachable — " + err.message;
-      });
+    const $ = (id) => document.getElementById(id);
+
+    /** Fill a <select>, or explain why it is empty. Never leave it silently blank. */
+    function fill(select, note, names, emptyMessage, emptyClass) {
+      select.innerHTML = "";
+      if (!names.length) {
+        select.innerHTML = "<option>none available</option>";
+        select.disabled = true;
+        note.className = "note " + emptyClass;
+        note.textContent = emptyMessage;
+        return false;
+      }
+      for (const name of names) {
+        const option = document.createElement("option");
+        option.value = option.textContent = name;
+        select.appendChild(option);
+      }
+      select.disabled = false;
+      note.className = "note";
+      note.textContent = names.length + " installed";
+      return true;
+    }
+
+    async function loadModels() {
+      try {
+        const res = await fetch("/api/models");
+        const data = await res.json();
+
+        // Ollama unreachable: say so, with the address we tried and what to check.
+        // An empty dropdown and a broken connection must never look the same.
+        if (data.error) {
+          for (const [sel, note] of [["chat-model", "chat-note"], ["embed-model", "embed-note"]]) {
+            $(sel).innerHTML = "<option>unavailable</option>";
+            $(sel).disabled = true;
+            $(note).className = "note bad";
+            $(note).textContent = data.error;
+          }
+          return;
+        }
+
+        const hasChat = fill(
+          $("chat-model"), $("chat-note"), data.chat,
+          "No chat model found. Install one with: ollama pull qwen3:8b",
+          "bad"
+        );
+        fill(
+          $("embed-model"), $("embed-note"), data.embedding,
+          "No embedding model. Semantic recall will fall back to keyword search — " +
+          "install one with: ollama pull nomic-embed-text",
+          "warn"
+        );
+        $("test").disabled = !hasChat;
+      } catch (err) {
+        $("chat-note").className = "note bad";
+        $("chat-note").textContent = "Could not reach this app's server — " + err.message;
+      }
+    }
+
+    $("test").addEventListener("click", async () => {
+      const button = $("test");
+      const reply = $("reply");
+      button.disabled = true;
+      button.textContent = "asking…";
+      reply.hidden = false;
+      reply.textContent = "…";
+
+      try {
+        const res = await fetch("/api/models/test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: $("chat-model").value }),
+        });
+        const data = await res.json();
+        reply.textContent = res.ok ? data.reply : "Failed — " + data.error;
+      } catch (err) {
+        reply.textContent = "Failed — " + err.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = "Say hello";
+      }
+    });
+
+    loadModels();
   </script>
 </body>
 </html>
