@@ -240,9 +240,17 @@
       box.scrollTop = box.scrollHeight;
     }
 
+    // "1 episodes" in a screenshot is the kind of detail that says nobody looked.
+    function count(n, word) {
+      return `${n} ${word}${n === 1 ? "" : "s"}`;
+    }
+
     function renderMemory(data) {
-      $("counts").textContent =
-        `${data.note_count} notes · ${data.episodes.length} episodes · ${data.facts.length} facts`;
+      $("counts").textContent = [
+        count(data.note_count, "note"),
+        count(data.episodes.length, "episode"),
+        count(data.facts.length, "fact"),
+      ].join(" · ");
 
       // The button says what it would do — and, when disabled, why it would do nothing.
       const digest = $("digest");

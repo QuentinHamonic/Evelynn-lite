@@ -257,3 +257,29 @@ appelle désormais `MCPServer` : coder de mémoire aurait échoué, lire l'API i
 deux minutes. Et un raccourci de conversion CRLF a **vidé** `app/mcp_server.py` : ouvrir le
 fichier cible en écriture le tronque avant que la lecture ne soit évaluée. Lire, fermer,
 puis écrire.
+
+## 9. Mise en vitrine (2026-08-30)
+
+**Intégration continue.** Suite + lint à chaque push, sur les **deux** versions de Python
+que le projet promet (3.11 est le plancher annoncé, 3.12 est celle de l'image : n'en tester
+qu'une laisserait la moitié de la promesse non vérifiée). Un second job construit l'image et
+demande une vraie réponse au conteneur. L'extra `mcp` est installé, sinon un tiers de la
+suite se *skipperait* en silence et le badge dirait vert pour rien.
+
+Sa limite est écrite dans le workflow et dans le README : **aucun modèle n'est joignable sur
+un runner**, donc la CI ne prouve rien sur la qualité de ce qui est extrait. Les chiffres du
+README ont été mesurés à la main contre un vrai modèle, et aucun badge ne remplace ça.
+Non vérifiée en vrai à ce stade : le dépôt n'a pas encore de remote GitHub. Les commandes
+exactes du workflow ont été rejouées localement, c'est tout ce qu'on peut affirmer.
+
+**Captures d'écran.** Quatre images, produites par `tools/capture_screenshots.py` : une vraie
+conversation avec un vrai modèle, pilotée dans un vrai navigateur. C'est un script et pas un
+dossier d'images parce qu'une capture périmée ment sans que personne puisse s'en rendre
+compte en lisant.
+
+Trois défauts trouvés en les **regardant**, ce qui est tout l'intérêt de les regarder. La
+première série affichait `gemma3:4b` alors que `mistral-small:24b` avait écrit ces souvenirs
+(le rechargement de page remet les sélecteurs sur le premier nom) : une capture qui ment sur
+son modèle. Le compteur affichait « 1 EPISODES ». Et la dernière éteignait un souvenir absent
+du rappel, donc ne démontrait rien — elle éteint maintenant celui que la recherche venait de
+rendre, et on voit les résultats passer de deux à un.

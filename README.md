@@ -1,5 +1,7 @@
 # Evelynn Lite
 
+[![CI](https://github.com/QuentinHamonic/evelynn-lite/actions/workflows/ci.yml/badge.svg)](https://github.com/QuentinHamonic/evelynn-lite/actions/workflows/ci.yml)
+
 **Watch an agent's memory being built, recalled and forgotten.**
 
 A single page. You bring your own model. Every decision the memory makes is shown on
@@ -36,11 +38,19 @@ empty of memories. What the model appears to remember at this stage is just the 
 being replayed to it on every turn. That is repetition, not memory, and it disappears the
 moment the conversation outgrows the context window. The page says so, in as many words.
 
+![Four notes, zero memories. The panel says why, instead of just being empty.](docs/images/01-notes-only.png)
+
+*Four notes, zero memories. The panel says why, instead of just being empty.*
+
 **You press Digest, and notes become memories.** One pass reads what has not been digested
 yet and writes two things of different natures: one *episode* (the moment, told: "the
 person discussed restoring a 1972 Folkboat") and a handful of *facts* (knowledge detached
 from the moment: "the hull needs new planking"). Press it again and nothing happens, by
 design. A cursor records how far digestion got.
+
+![One episode and three facts, each shown with the words that produced it.](docs/images/02-memories-with-evidence.png)
+
+*One episode and three facts, each shown with the words that produced it.*
 
 **Each memory shows where it came from.** A fact is written only with the words that
 support it, copied from the transcript. When those words cannot be found there, the fact is
@@ -54,9 +64,17 @@ the words column scores 0.00 while the meaning column scores 0.75. Seeing one co
 zero while the other finds the memory is the clearest way to show what an embedding buys
 you.
 
+![“what vessel is being repaired” finds a memory about restoring a 1972 Folkboat. Words: 0.00. Meaning: 0.75.](docs/images/03-recall-with-reasons.png)
+
+*“what vessel is being repaired” finds a memory about restoring a 1972 Folkboat. Words: 0.00. Meaning: 0.75.*
+
 **You switch a memory off, and it stops coming back.** It stays on screen, struck through
 and dated, with its evidence intact. Switch it on again and it returns. Forgetting is a
 decision the system records, not data quietly going missing.
+
+![The same search, one memory switched off. Struck through, still on screen, and gone from the results below.](docs/images/04-forgetting.png)
+
+*The same search, one memory switched off. Struck through, still on screen, and gone from the results below.*
 
 ---
 
@@ -223,6 +241,12 @@ rather than from internal functions. A test proving a component works does not p
 product ever calls it. That rule is here because the opposite cost real time in the larger
 project this one is drawn from: a memory subsystem with a green test suite that nothing in
 production ever called, so it sat there working and unreached until someone went looking.
+
+Continuous integration runs the suite and the lint on every push, on both Python versions
+the project claims to support, and separately builds the image and asks the running
+container for a live response. What it cannot do is exercise anything that needs a model:
+there is no Ollama on a runner. Every measurement quoted in this README was taken by hand
+against a real one, and no green badge stands in for that.
 
 The rules that matter are also checked by breaking the code on purpose and counting what
 turns red. Making recall ignore forgotten memories: red. Replacing forgetting with a
