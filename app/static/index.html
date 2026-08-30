@@ -23,8 +23,13 @@
     .brand h1 { margin: 0; font-size: 1.05rem; font-weight: 600; }
     .brand p { margin: 0; color: var(--muted); font-size: .8rem; }
     .controls { margin-left: auto; display: flex; align-items: center; gap: .5rem; }
-    main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); min-height: 0; }
-    section { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+    /* minmax(0, 1fr) rather than 1fr: a grid track refuses by default to become narrower
+       than its content, so one unbreakable sentence would widen its column, then the grid,
+       then the whole page. Same reason for min-width on the flex children below. */
+    main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1px; background: var(--line); min-height: 0; }
+    section { background: var(--panel); display: flex; flex-direction: column;
+      min-height: 0; min-width: 0; }
     .head {
       padding: .9rem 1.5rem; border-bottom: 1px solid var(--line);
       font-size: .7rem; font-weight: 600; letter-spacing: .08em;
@@ -43,12 +48,19 @@
     .msg { margin-bottom: 1rem; }
     .who { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
     .msg.user .who { color: var(--accent); }
-    .bubble { white-space: pre-wrap; }
+    .bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
+    /* Everything below holds text written by a model, so its length is not ours to
+       assume. Nothing on this page may push the page wider than the screen. */
+    .episode, .fact, .hit, .lesson, .quote, .flag, .gone { overflow-wrap: anywhere; }
     .composer { border-top: 1px solid var(--line); padding: 1rem 1.5rem; display: flex; gap: .5rem; }
     .composer textarea { flex: 1; resize: none; height: 2.6rem; }
-    .note-line { padding: .4rem 0; border-bottom: 1px solid var(--line); font-size: .85rem; display: flex; gap: .6rem; }
+    .note-line { padding: .4rem 0; border-bottom: 1px solid var(--line); font-size: .85rem;
+      display: flex; gap: .6rem; min-width: 0; }
     .note-line .tag { color: var(--muted); font-size: .7rem; text-transform: uppercase; flex-shrink: 0; width: 4.5rem; }
-    .note-line .text { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Wraps onto as many lines as it needs. The compact one-line-per-note version cut
+       sentences off mid-way, which hid exactly what these lines exist to show: the raw
+       material, in full, before anything was made of it. */
+    .note-line .text { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
     .lesson {
       margin-top: 1.5rem; padding: 1rem 1.25rem;
       border: 1px dashed var(--line); border-radius: 8px;
@@ -74,7 +86,7 @@
     .fact.forgotten { border-left-style: dashed; }
     .fact.forgotten .what { text-decoration: line-through; color: var(--muted); }
     .fact .row { display: flex; gap: .6rem; align-items: baseline; }
-    .fact .row .what { flex: 1; }
+    .fact .row .what { flex: 1; min-width: 0; }
     .fact .toggle { font-size: .7rem; padding: .1rem .4rem; flex-shrink: 0; }
     .fact .gone { display: block; font-size: .72rem; color: var(--muted); margin-top: .2rem; }
 
