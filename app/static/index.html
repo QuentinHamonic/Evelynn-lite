@@ -65,7 +65,10 @@
       background: #22252f; border-left: 2px solid var(--accent); border-radius: 4px;
     }
     .episode .meta { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-    .fact { padding: .45rem 0 .45rem 1rem; border-left: 2px solid var(--line); font-size: .9rem; margin-bottom: .3rem; }
+    .fact { padding: .45rem 0 .45rem 1rem; border-left: 2px solid var(--line); font-size: .9rem; margin-bottom: .5rem; }
+    .fact.ungrounded { border-left-color: var(--bad); }
+    .fact .quote { display: block; font-size: .78rem; color: var(--muted); margin-top: .2rem; font-style: italic; }
+    .fact .flag { display: block; font-size: .75rem; color: var(--bad); margin-top: .2rem; }
     .fresh { animation: appear .5s ease; }
     @keyframes appear { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
     .status { font-size: .78rem; }
@@ -206,7 +209,13 @@
             </div>`).join("") +
           (data.facts.length
             ? '<div class="subhead">Facts</div>' +
-              data.facts.map((f) => `<div class="fact">${esc(f.content)}</div>`).join("")
+              data.facts.map((f) => `
+                <div class="fact${f.grounded ? "" : " ungrounded"}">
+                  ${esc(f.content)}
+                  ${f.grounded
+                    ? `<span class="quote">“${esc(f.quote)}”</span>`
+                    : '<span class="flag">no evidence in the transcript — the model added this on its own</span>'}
+                </div>`).join("")
             : "")
         : "";
 
@@ -270,6 +279,9 @@
         const data = await res.json();
         if (!res.ok) say(data.error, "bad");
         else if (!data.ran) say(data.reason, "warn");
+        else if (data.ungrounded)
+          say(`${data.notes_digested} notes → 1 episode, ${data.facts.length} facts — ` +
+              `${data.ungrounded} with no evidence in the transcript`, "warn");
         else say(`${data.notes_digested} notes → 1 episode, ${data.facts.length} facts`);
       } catch (err) {
         say("Failed — " + err.message, "bad");

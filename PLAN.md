@@ -125,7 +125,21 @@ et des faits, qui **apparaissent** à droite.
 **Fini quand** : après le clic, des souvenirs structurés apparaissent, et les notes brutes
 restent visibles à part.
 
-### Étape 4 — Rappeler, avec les raisons
+### Étape 4 — La provenance : d'où vient ce souvenir
+
+Chaque fait extrait doit citer **l'extrait exact du transcript** qui le justifie. Un fait
+dont la citation ne se retrouve pas dans ce qui a été dit est marqué **non vérifié** et
+s'affiche comme tel.
+
+*Pourquoi cette étape existe :* à la première exécution réelle de l'étape 3, le modèle a
+inventé un fait qui n'avait jamais été dit — les domaines de recherche d'un laboratoire —
+malgré un prompt l'interdisant. Ce n'est pas un accident de réglage, c'est le défaut
+central des mémoires d'agent : une fois écrit, rien ne distingue l'invention du vrai.
+
+**Fini quand** : on provoque une invention, et l'écran la signale au lieu de la ranger
+avec les autres.
+
+### Étape 5 — Rappeler, avec les raisons
 
 À la question suivante, la colonne de droite montre **quels souvenirs sont entrés dans le
 prompt**, avec leur score et leur motif. Les deux voies de recherche s'affichent côte à
@@ -136,14 +150,14 @@ même, et que l'écran montre pourquoi.
 
 **Si le projet s'arrête ici, il est déjà complet.** Le squelette est visible.
 
-### Étape 5 — Oublier *(bonus)*
+### Étape 6 — Oublier *(bonus)*
 
 Un souvenir peut s'éteindre : grisé, absent du rappel, toujours en base, réactivable.
 
 **Fini quand** : on éteint un souvenir, il disparaît des rappels suivants sans disparaître
 de l'écran.
 
-### Étape 6 — Le README
+### Étape 7 — Le README
 
 Il porte la moitié de la valeur : les partis pris, pourquoi la consolidation est différée,
 pourquoi le rappel est explicable. C'est ce qu'on lira **avant** de lancer le conteneur.

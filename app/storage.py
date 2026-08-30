@@ -36,10 +36,15 @@ CREATE TABLE IF NOT EXISTS episodes (
 
 -- A fact is knowledge detached from the moment that produced it: "Arka builds agents".
 -- It keeps a link to where it came from, so a memory can always be traced back.
+-- `quote` is the evidence: the words from the transcript that produced this fact.
+-- `grounded` says whether that quote was actually found there. A fact with no evidence
+-- is kept, not dropped — but it is never mistaken for one that has some.
 CREATE TABLE IF NOT EXISTS facts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     content    TEXT NOT NULL,
     episode_id INTEGER NOT NULL REFERENCES episodes(id),
+    quote      TEXT NOT NULL DEFAULT '',
+    grounded   INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
 
@@ -67,12 +72,30 @@ def _now() -> str:
 
 
 def connect() -> sqlite3.Connection:
-    """Open the database, creating it on first use."""
+    """Open the database, creating it on first use, then bring it up to date."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH, check_same_thread=False)
     connection.row_factory = sqlite3.Row
     connection.executescript(SCHEMA)
+    _migrate(connection)
     return connection
+
+
+def _migrate(connection: sqlite3.Connection) -> None:
+    """Add columns a database created by an earlier version does not have.
+
+    Additive only: nothing is dropped and nothing is rewritten, so an existing volume
+    keeps its memories. Facts written before provenance existed default to ungrounded,
+    which is the honest answer — no evidence was recorded for them.
+    """
+    existing = {row["name"] for row in connection.execute("PRAGMA table_info(facts)")}
+    for column, definition in (
+        ("quote", "TEXT NOT NULL DEFAULT ''"),
+        ("grounded", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if column not in existing:
+            connection.execute(f"ALTER TABLE facts ADD COLUMN {column} {definition}")
+    connection.commit()
 
 
 _conn: sqlite3.Connection | None = None
@@ -133,6 +156,10 @@ class Fact:
     id: int
     content: str
     episode_id: int
+    #: The words from the transcript that produced this fact. Empty when the model gave none.
+    quote: str
+    #: Whether that quote was actually found in the transcript.
+    grounded: bool
     created_at: str
 
 
@@ -155,7 +182,12 @@ def undigested_notes() -> list[Note]:
     return [Note(**dict(row)) for row in rows]
 
 
-def save_memories(summary: str, facts: list[str], note_count: int, last_note_id: int) -> Episode:
+def save_memories(
+    summary: str,
+    facts: list[tuple[str, str, bool]],
+    note_count: int,
+    last_note_id: int,
+) -> Episode:
     """Write one episode, its facts, and move the cursor — all or nothing.
 
     Wrapped in a single transaction: a crash halfway through must not leave facts
@@ -170,10 +202,11 @@ def save_memories(summary: str, facts: list[str], note_count: int, last_note_id:
             (summary, note_count, created_at),
         )
         episode_id = cursor.lastrowid
-        for content in facts:
+        for content, quote, grounded in facts:
             connection.execute(
-                "INSERT INTO facts (content, episode_id, created_at) VALUES (?, ?, ?)",
-                (content, episode_id, created_at),
+                "INSERT INTO facts (content, episode_id, quote, grounded, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (content, episode_id, quote, int(grounded), created_at),
             )
         connection.execute(
             "INSERT INTO cursor (id, last_note_id) VALUES (1, ?) "
@@ -196,6 +229,6 @@ def all_episodes() -> list[Episode]:
 
 def all_facts() -> list[Fact]:
     rows = db().execute(
-        "SELECT id, content, episode_id, created_at FROM facts ORDER BY id DESC"
+        "SELECT id, content, episode_id, quote, grounded, created_at FROM facts ORDER BY id DESC"
     ).fetchall()
-    return [Fact(**dict(row)) for row in rows]
+    return [Fact(**{**dict(row), "grounded": bool(row["grounded"])}) for row in rows]

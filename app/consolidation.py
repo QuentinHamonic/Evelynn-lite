@@ -26,11 +26,16 @@ PROMPT = """You are the memory of a conversational agent, reviewing a transcript
 
 Return JSON with exactly two keys:
   "episode": one sentence describing what happened, in the third person, as a memory.
-  "facts": a list of short standalone statements worth remembering later.
+  "facts": a list of objects, each with:
+      "statement": a short standalone statement worth remembering later.
+      "quote": the exact words from the transcript that support it, copied verbatim.
 
-Rules for facts:
-- Each fact must make sense on its own, months from now, without the conversation.
-- Only what was actually said. Never invent, never infer beyond the text.
+Rules:
+- Each statement must make sense on its own, months from now, without the conversation.
+- The quote must be copied word for word from the transcript. Do not paraphrase it.
+- Only what was actually said. Never add knowledge of your own about people, companies
+  or places, however confident you are — if it is not in the transcript, it is not a
+  memory of this conversation.
 - Skip pleasantries, and skip anything the agent said about itself.
 - Return an empty list if nothing is worth keeping. That is a valid answer.
 
@@ -67,17 +72,80 @@ def _transcript(notes: list[storage.Note]) -> str:
     return "\n".join(f"{speaker.get(n.role, n.role)}: {n.content}" for n in notes)
 
 
-def _clean_facts(raw: object) -> list[str]:
-    """Keep only usable strings from whatever the model returned.
+def _evidence(notes: list[storage.Note]) -> str:
+    """What may serve as proof: only what the person actually said.
 
-    Even with constrained JSON, a model can answer with a string instead of a list, or
-    slip an empty entry in. Filtering here keeps every caller from having to doubt.
+    Observed on 2026-08-30, and the reason this exists. The model invented a laboratory's
+    research areas *in its own reply*, then quoted that reply as evidence during
+    consolidation. Every quote checked out, and the memory was still fabricated.
+
+    An agent cannot attest to its own inventions. Its replies stay in the transcript it
+    reads — context matters for writing a decent summary — but they are not admissible
+    as proof of anything.
     """
-    if isinstance(raw, str):
+    return "\n".join(n.content for n in notes if n.role == "user")
+
+
+def _normalise(text: str) -> str:
+    """Flatten a string so two spellings of the same words compare equal.
+
+    Models routinely swap straight quotes for typographic ones and reflow whitespace
+    when copying. Those differences say nothing about whether the words were really
+    said, so they must not decide whether a memory is trusted.
+    """
+    lowered = text.lower()
+    for fancy, plain in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'),
+                         ("–", "-"), ("—", "-")):
+        lowered = lowered.replace(fancy, plain)
+    return " ".join(lowered.split())
+
+
+@dataclass(frozen=True)
+class ExtractedFact:
+    """A candidate memory, and whether the transcript actually backs it."""
+
+    statement: str
+    quote: str
+    #: True when the quote is found in the transcript. False means the model wrote
+    #: something the conversation never contained.
+    grounded: bool
+
+
+def _check_facts(raw: object, transcript: str) -> list[ExtractedFact]:
+    """Keep usable facts, and mark each one grounded or not.
+
+    Nothing is discarded for being ungrounded: an invented memory is the most
+    interesting thing this demo can show, and hiding it would only make the problem
+    invisible — which is exactly how it gets shipped. It is labelled instead, and
+    step 5 can then decide whether to recall it.
+
+    The check is deliberately strict — the quote must appear in the transcript. A model
+    that paraphrases its own evidence is a model that is no longer quoting.
+    """
+    if isinstance(raw, dict):
         raw = [raw]
     if not isinstance(raw, list):
         return []
-    return [item.strip() for item in raw if isinstance(item, str) and item.strip()][:10]
+
+    haystack = _normalise(transcript)
+    facts: list[ExtractedFact] = []
+    for item in raw[:10]:
+        # Tolerate a model that ignored the schema and returned a plain string:
+        # the statement is usable, it simply arrives with no evidence at all.
+        if isinstance(item, str):
+            item = {"statement": item, "quote": ""}
+        if not isinstance(item, dict):
+            continue
+
+        statement = str(item.get("statement") or "").strip()
+        quote = str(item.get("quote") or "").strip()
+        if not statement:
+            continue
+
+        needle = _normalise(quote)
+        grounded = bool(needle) and needle in haystack
+        facts.append(ExtractedFact(statement=statement, quote=quote, grounded=grounded))
+    return facts
 
 
 async def run(model: str) -> dict:
@@ -87,7 +155,11 @@ async def run(model: str) -> dict:
     if not decision.should_run:
         return {"ran": False, "reason": decision.reason}
 
-    answer = await ollama.extract_json(model, PROMPT.format(transcript=_transcript(notes)))
+    # The model reads the whole exchange — its own replies included, because they carry
+    # context. But quotes are checked against the person's words only: an agent must not
+    # be able to certify what it made up itself.
+    transcript = _transcript(notes)
+    answer = await ollama.extract_json(model, PROMPT.format(transcript=transcript))
 
     summary = str(answer.get("episode") or "").strip()
     if not summary:
@@ -95,10 +167,10 @@ async def run(model: str) -> dict:
         # the next attempt try again on the same material instead of losing it.
         raise RuntimeError("The model returned no episode for this transcript.")
 
-    facts = _clean_facts(answer.get("facts"))
+    facts = _check_facts(answer.get("facts"), _evidence(notes))
     episode = storage.save_memories(
         summary=summary,
-        facts=facts,
+        facts=[(f.statement, f.quote, f.grounded) for f in facts],
         note_count=len(notes),
         last_note_id=notes[-1].id,
     )
@@ -106,6 +178,9 @@ async def run(model: str) -> dict:
         "ran": True,
         "reason": READY,
         "episode": episode.summary,
-        "facts": facts,
+        "facts": [
+            {"statement": f.statement, "quote": f.quote, "grounded": f.grounded} for f in facts
+        ],
+        "ungrounded": sum(1 for f in facts if not f.grounded),
         "notes_digested": len(notes),
     }

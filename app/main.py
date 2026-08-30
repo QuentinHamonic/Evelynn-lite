@@ -146,7 +146,13 @@ def memory() -> dict[str, object]:
             for e in storage.all_episodes()
         ],
         "facts": [
-            {"id": f.id, "content": f.content, "episode_id": f.episode_id}
+            {
+                "id": f.id,
+                "content": f.content,
+                "episode_id": f.episode_id,
+                "quote": f.quote,
+                "grounded": f.grounded,
+            }
             for f in storage.all_facts()
         ],
         # Why the button is or is not worth pressing right now.
