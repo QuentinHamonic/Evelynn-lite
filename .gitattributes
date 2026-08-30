@@ -1,0 +1,20 @@
+# Line-ending policy. The repository stores LF; Windows checkouts get CRLF via
+# core.autocrlf. Declaring it here keeps the result identical on every machine.
+* text=auto
+
+# Windows scripts must stay CRLF to run.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Shell scripts and Docker entrypoints must stay LF to run inside Linux containers.
+*.sh text eol=lf
+Dockerfile text eol=lf
+
+# Binaries: never converted.
+*.png binary
+*.jpg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary

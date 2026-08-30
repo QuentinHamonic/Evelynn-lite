@@ -9,11 +9,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /srv
 
-# Dependencies first, so that editing the app does not re-resolve them on every build.
+# The source has to be here before installing: `pip install .` builds the package, so
+# copying pyproject.toml alone fails with "package directory 'app' does not exist".
+# Splitting this to cache dependencies would mean duplicating the dependency list —
+# not worth it for three packages that install in seconds.
 COPY pyproject.toml ./
-RUN pip install --no-cache-dir .
-
 COPY app ./app
+RUN pip install --no-cache-dir .
 
 # Never run as root. If the process is ever reachable, it should own as little as possible.
 RUN useradd --create-home --uid 10001 evelynn \

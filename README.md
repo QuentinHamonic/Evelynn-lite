@@ -54,7 +54,7 @@ still on disk, reversible.
 Built in public, one step at a time. See [PLAN.md](PLAN.md) for the full plan and what
 counts as "done" for each step.
 
-- [x] **Step 0** — the skeleton runs: Docker, one page, a health probe
+- [x] **Step 0** — the skeleton runs: Docker, one page, a health probe *(verified: container healthy, non-root, loopback-only)*
 - [ ] **Step 1** — plug in your own model
 - [ ] **Step 2** — talk, and store nothing but notes
 - [ ] **Step 3** — consolidate: notes become memories
