@@ -192,6 +192,21 @@ pourquoi le rappel est explicable. C'est ce qu'on lira **avant** de lancer le co
 
 **Fini quand** : quelqu'un qui ne lance pas le projet comprend quand même ce qu'il défend.
 
+**FAIT le 2026-08-30.** Le README porte maintenant une section « ce que vous voyez en cinq
+minutes » qui raconte le parcours complet avec les vraies sorties, une section sur ce que la
+construction a appris (les deux mesures : le modèle qui se cite lui-même, et le seuil qui
+n'est pas transférable), et une section « ce que ce n'est pas » qui dit les limites avant
+qu'on les découvre.
+
+Deux gestes de vérification plutôt qu'un : les chiffres cités ont été relus contre le code
+(seuil, port, non-root, schéma fermé), et **le parcours décrit a été rejoué en entier dans le
+conteneur depuis une base vide**. Il se reproduit à l'identique, 0,00 sur les mots et 0,75 sur
+le sens compris. Un README qui décrit un parcours qu'on n'a pas rejoué est une promesse, pas
+une documentation.
+
+Une phrase a été retirée en route : elle affirmait que deux tests précis gardaient une leçon
+du projet parent, ce que ce dépôt ne peut pas étayer. Remplacée par ce qui est vrai.
+
 ## 6. Points de friction connus
 
 Ils sont écrits ici parce qu'ils font échouer les premiers lancements, et qu'on les
