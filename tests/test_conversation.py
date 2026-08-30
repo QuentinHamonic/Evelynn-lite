@@ -61,13 +61,20 @@ def test_what_was_said_survives_a_model_failure(monkeypatch):
 
 
 def test_talking_creates_no_memories(a_working_model):
-    """The whole point of this step: a transcript is not a memory."""
+    """The whole point of this step: a transcript is not a memory.
+
+    Step 3 split the single `memories` field into `episodes` and `facts`, because telling
+    the two apart is the design. The requirement is unchanged and slightly stricter:
+    talking must create neither.
+    """
     client.post("/api/chat", json={"model": "qwen3:8b", "message": "My name is Arka."})
 
     state = client.get("/api/memory").json()
 
     assert state["note_count"] == 2
-    assert state["memories"] == [], "nothing may be learned until consolidation exists"
+    assert state["episodes"] == [], "no episode may appear without a consolidation pass"
+    assert state["facts"] == [], "and no fact either"
+    assert state["undigested"] == 2, "the material is waiting, not lost"
 
 
 def test_the_page_says_why_the_memory_panel_is_empty():

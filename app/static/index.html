@@ -55,6 +55,19 @@
       color: var(--muted); font-size: .87rem;
     }
     .lesson strong { color: var(--text); font-weight: 600; }
+    .subhead {
+      margin: 1.75rem 0 .6rem; font-size: .7rem; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--muted);
+      border-top: 1px solid var(--line); padding-top: 1.25rem;
+    }
+    .episode {
+      padding: .85rem 1rem; margin-bottom: .6rem;
+      background: #22252f; border-left: 2px solid var(--accent); border-radius: 4px;
+    }
+    .episode .meta { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .fact { padding: .45rem 0 .45rem 1rem; border-left: 2px solid var(--line); font-size: .9rem; margin-bottom: .3rem; }
+    .fresh { animation: appear .5s ease; }
+    @keyframes appear { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
     .status { font-size: .78rem; }
     .status.bad { color: var(--bad); }
     .status.warn { color: var(--warn); }
@@ -94,19 +107,26 @@
     <section>
       <div class="head">
         <span>Memory</span>
-        <span class="status" id="counts"></span>
+        <span class="controls">
+          <span class="status" id="counts"></span>
+          <button id="digest" disabled>Digest</button>
+        </span>
       </div>
       <div class="body">
-        <div id="notes"><p class="empty">Nothing written down yet.</p></div>
-        <div class="lesson">
+        <div id="memories"></div>
+
+        <div class="lesson" id="lesson">
           <strong>Nothing here is a memory yet.</strong>
           Talking only produces raw notes — a faithful transcript, and nothing more.
           What the model appears to remember right now is just the transcript being
           replayed to it on every turn. It disappears the moment the conversation
           outgrows its context window.
           <br /><br />
-          Turning notes into something durable is a separate pass. That is step 3.
+          Press <strong>Digest</strong> to run the pass that turns notes into memories.
         </div>
+
+        <div class="subhead">Raw notes</div>
+        <div id="notes"><p class="empty">Nothing written down yet.</p></div>
       </div>
     </section>
   </main>
@@ -165,7 +185,31 @@
     }
 
     function renderMemory(data) {
-      $("counts").textContent = `${data.note_count} notes · ${data.memories.length} memories`;
+      $("counts").textContent =
+        `${data.note_count} notes · ${data.episodes.length} episodes · ${data.facts.length} facts`;
+
+      // The button says what it would do — and, when disabled, why it would do nothing.
+      const digest = $("digest");
+      digest.disabled = !data.can_consolidate || !$("chat-model").value;
+      digest.title = data.can_consolidate
+        ? `Digest ${data.undigested} new notes`
+        : data.consolidate_reason;
+
+      // The lesson stays until there is something to replace it with.
+      $("lesson").hidden = data.episodes.length > 0;
+
+      $("memories").innerHTML = data.episodes.length
+        ? data.episodes.map((e) => `
+            <div class="episode">
+              <div class="meta">episode · from ${e.note_count} notes</div>
+              <div>${esc(e.summary)}</div>
+            </div>`).join("") +
+          (data.facts.length
+            ? '<div class="subhead">Facts</div>' +
+              data.facts.map((f) => `<div class="fact">${esc(f.content)}</div>`).join("")
+            : "")
+        : "";
+
       const box = $("notes");
       if (!data.notes.length) {
         box.innerHTML = '<p class="empty">Nothing written down yet.</p>';
@@ -210,6 +254,30 @@
         refresh();
       }
     }
+
+    $("digest").addEventListener("click", async () => {
+      const button = $("digest");
+      button.disabled = true;
+      button.textContent = "digesting…";
+      say("reading the transcript…");
+
+      try {
+        const res = await fetch("/api/consolidate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: $("chat-model").value }),
+        });
+        const data = await res.json();
+        if (!res.ok) say(data.error, "bad");
+        else if (!data.ran) say(data.reason, "warn");
+        else say(`${data.notes_digested} notes → 1 episode, ${data.facts.length} facts`);
+      } catch (err) {
+        say("Failed — " + err.message, "bad");
+      } finally {
+        button.textContent = "Digest";
+        refresh();
+      }
+    });
 
     $("send").addEventListener("click", send);
     $("input").addEventListener("keydown", (e) => {

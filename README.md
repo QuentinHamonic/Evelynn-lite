@@ -57,7 +57,7 @@ counts as "done" for each step.
 - [x] **Step 0** — the skeleton runs: Docker, one page, a health probe *(verified: container healthy, non-root, loopback-only)*
 - [x] **Step 1** — plug in your own model *(verified: 15 chat models + 1 embedding model listed from a real Ollama through the container, generation answered in 10s)*
 - [x] **Step 2** — talk, and store nothing but notes *(verified: a real exchange produced 2 notes and 0 memories, and survived a restart)*
-- [ ] **Step 3** — consolidate: notes become memories
+- [x] **Step 3** — consolidate: notes become memories *(verified: 4 real notes became 1 episode and 6 facts; pressing Digest again does nothing, by design)*
 - [ ] **Step 4** — recall, with reasons
 - [ ] **Step 5** — forgetting
 - [ ] **Step 6** — write it up

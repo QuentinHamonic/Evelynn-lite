@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from app import ollama, storage
+from app import consolidation, ollama, storage
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -132,19 +132,44 @@ async def chat(request: ChatRequest) -> JSONResponse:
 
 @app.get("/api/memory")
 def memory() -> dict[str, object]:
-    """What the agent currently holds.
-
-    Right now: raw notes, and no memories at all. The emptiness is the lesson — it is
-    what makes step 3 worth watching.
-    """
+    """What the agent currently holds: the transcript, and what was made of it."""
     notes = storage.recent_notes()
+    undigested = len(storage.undigested_notes())
     return {
         "notes": [
             {"role": n.role, "content": n.content, "created_at": n.created_at} for n in notes
         ],
         "note_count": storage.count_notes(),
-        "memories": [],
+        "undigested": undigested,
+        "episodes": [
+            {"id": e.id, "summary": e.summary, "note_count": e.note_count}
+            for e in storage.all_episodes()
+        ],
+        "facts": [
+            {"id": f.id, "content": f.content, "episode_id": f.episode_id}
+            for f in storage.all_facts()
+        ],
+        # Why the button is or is not worth pressing right now.
+        "can_consolidate": consolidation.decide(undigested).should_run,
+        "consolidate_reason": consolidation.decide(undigested).reason,
     }
+
+
+@app.post("/api/consolidate")
+async def consolidate(request: TestModelRequest) -> JSONResponse:
+    """Turn the undigested notes into memories. Safe to press twice."""
+    available = await ollama.list_models()
+    if available.error:
+        return JSONResponse(status_code=503, content={"error": available.error})
+    if request.model not in available.chat:
+        return JSONResponse(
+            status_code=400, content={"error": f"Unknown chat model: {request.model}"}
+        )
+
+    try:
+        return JSONResponse(content=await consolidation.run(request.model))
+    except RuntimeError as exc:
+        return JSONResponse(status_code=503, content={"error": str(exc)})
 
 
 @app.post("/api/reset")

@@ -24,6 +24,31 @@ CREATE TABLE IF NOT EXISTS notes (
     content    TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+-- An episode is a moment, told: "we talked about X, it went like this".
+-- It ages as a story does, and it is written once per consolidation pass.
+CREATE TABLE IF NOT EXISTS episodes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    summary    TEXT NOT NULL,
+    note_count INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+-- A fact is knowledge detached from the moment that produced it: "Arka builds agents".
+-- It keeps a link to where it came from, so a memory can always be traced back.
+CREATE TABLE IF NOT EXISTS facts (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    content    TEXT NOT NULL,
+    episode_id INTEGER NOT NULL REFERENCES episodes(id),
+    created_at TEXT NOT NULL
+);
+
+-- How far digestion has got. Without it, consolidating twice would either duplicate
+-- everything or force re-reading the whole transcript every time.
+CREATE TABLE IF NOT EXISTS cursor (
+    id           INTEGER PRIMARY KEY CHECK (id = 1),
+    last_note_id INTEGER NOT NULL
+);
 """
 
 
@@ -86,6 +111,91 @@ def count_notes() -> int:
 
 
 def reset() -> None:
-    """Wipe everything. Used by the tests, and by the 'start over' button later."""
-    db().execute("DELETE FROM notes")
+    """Wipe everything. Used by the tests, and by the 'start over' button."""
+    for table in ("facts", "episodes", "notes", "cursor"):
+        db().execute(f"DELETE FROM {table}")
     db().commit()
+
+
+# ─── Memories ────────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class Episode:
+    id: int
+    summary: str
+    note_count: int
+    created_at: str
+
+
+@dataclass(frozen=True)
+class Fact:
+    id: int
+    content: str
+    episode_id: int
+    created_at: str
+
+
+def digested_up_to() -> int:
+    """Id of the last note already turned into memories. 0 means nothing yet."""
+    row = db().execute("SELECT last_note_id FROM cursor WHERE id = 1").fetchone()
+    return int(row["last_note_id"]) if row else 0
+
+
+def undigested_notes() -> list[Note]:
+    """Only what has not been consolidated yet.
+
+    This is what makes a second pass cheap instead of duplicating work: we never
+    re-read the whole transcript, only what arrived since last time.
+    """
+    rows = db().execute(
+        "SELECT id, role, content, created_at FROM notes WHERE id > ? ORDER BY id",
+        (digested_up_to(),),
+    ).fetchall()
+    return [Note(**dict(row)) for row in rows]
+
+
+def save_memories(summary: str, facts: list[str], note_count: int, last_note_id: int) -> Episode:
+    """Write one episode, its facts, and move the cursor — all or nothing.
+
+    Wrapped in a single transaction: a crash halfway through must not leave facts
+    pointing at an episode that was never written, nor a cursor claiming work that
+    was not done.
+    """
+    created_at = _now()
+    connection = db()
+    try:
+        cursor = connection.execute(
+            "INSERT INTO episodes (summary, note_count, created_at) VALUES (?, ?, ?)",
+            (summary, note_count, created_at),
+        )
+        episode_id = cursor.lastrowid
+        for content in facts:
+            connection.execute(
+                "INSERT INTO facts (content, episode_id, created_at) VALUES (?, ?, ?)",
+                (content, episode_id, created_at),
+            )
+        connection.execute(
+            "INSERT INTO cursor (id, last_note_id) VALUES (1, ?) "
+            "ON CONFLICT(id) DO UPDATE SET last_note_id = excluded.last_note_id",
+            (last_note_id,),
+        )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    return Episode(id=episode_id, summary=summary, note_count=note_count, created_at=created_at)
+
+
+def all_episodes() -> list[Episode]:
+    rows = db().execute(
+        "SELECT id, summary, note_count, created_at FROM episodes ORDER BY id DESC"
+    ).fetchall()
+    return [Episode(**dict(row)) for row in rows]
+
+
+def all_facts() -> list[Fact]:
+    rows = db().execute(
+        "SELECT id, content, episode_id, created_at FROM facts ORDER BY id DESC"
+    ).fetchall()
+    return [Fact(**dict(row)) for row in rows]

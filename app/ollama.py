@@ -10,6 +10,7 @@ anything reachable from the container.
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 
@@ -105,6 +106,36 @@ async def chat(model: str, history: list[dict[str, str]]) -> str:
             return (response.json().get("message", {}).get("content") or "").strip()
     except Exception as exc:  # noqa: BLE001
         raise RuntimeError(_friendly_error(exc)) from exc
+
+
+async def extract_json(model: str, prompt: str) -> dict:
+    """Ask the model for structured output, and insist on getting it.
+
+    Ollama's `format: "json"` constrains generation to valid JSON, which small models
+    otherwise get wrong often enough to be unusable — a stray sentence before the object,
+    a trailing comma, a code fence. Constraining the decoder is far more reliable than
+    asking politely in the prompt and repairing the mess afterwards.
+    """
+    try:
+        async with httpx.AsyncClient(timeout=GENERATE_TIMEOUT_S) as client:
+            response = await client.post(
+                f"{BASE_URL}/api/generate",
+                json={"model": model, "prompt": prompt, "stream": False, "format": "json"},
+            )
+            response.raise_for_status()
+            raw = response.json().get("response") or "{}"
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(_friendly_error(exc)) from exc
+
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        # Even constrained, a model can stop mid-object when it runs out of tokens.
+        raise RuntimeError(f"The model did not return usable JSON: {exc}") from exc
+
+    if not isinstance(parsed, dict):
+        raise RuntimeError("The model returned JSON, but not an object.")
+    return parsed
 
 
 async def say_hello(model: str) -> str:
