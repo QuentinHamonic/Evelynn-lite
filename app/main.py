@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from app import ollama
+from app import ollama, storage
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -34,6 +34,18 @@ class TestModelRequest(BaseModel):
     """A model the user picked in the browser."""
 
     model: str = Field(min_length=1, max_length=200)
+
+
+class ChatRequest(BaseModel):
+    """One turn of conversation, from the browser."""
+
+    # Whitespace is stripped before validation, so "   " is rejected rather than stored
+    # as a note with no content. min_length alone counts spaces as characters.
+    model_config = {"str_strip_whitespace": True}
+
+    model: str = Field(min_length=1, max_length=200)
+    # Bounded so a stray paste cannot fill the database or the model's context.
+    message: str = Field(min_length=1, max_length=4000)
 
 
 @app.get("/health")
@@ -85,6 +97,61 @@ async def test_model(request: TestModelRequest) -> JSONResponse:
         return JSONResponse(status_code=503, content={"error": str(exc)})
 
     return JSONResponse(content={"model": request.model, "reply": reply})
+
+
+@app.post("/api/chat")
+async def chat(request: ChatRequest) -> JSONResponse:
+    """One turn: write the note, answer, write the answer. Nothing is learned here.
+
+    The order matters. The user's line is recorded *before* generation, so a model that
+    fails mid-answer cannot make what was said disappear. Raw material is cheap to keep
+    and impossible to recover once dropped.
+    """
+    available = await ollama.list_models()
+    if available.error:
+        return JSONResponse(status_code=503, content={"error": available.error})
+    if request.model not in available.chat:
+        return JSONResponse(
+            status_code=400, content={"error": f"Unknown chat model: {request.model}"}
+        )
+
+    storage.write_note("user", request.message)
+
+    # The whole transcript is replayed. That is not memory — it is repetition, and it
+    # stops working the moment the conversation outgrows the model's context window.
+    history = [{"role": n.role, "content": n.content} for n in storage.recent_notes()]
+
+    try:
+        answer = await ollama.chat(request.model, history)
+    except RuntimeError as exc:
+        return JSONResponse(status_code=503, content={"error": str(exc)})
+
+    storage.write_note("assistant", answer)
+    return JSONResponse(content={"reply": answer})
+
+
+@app.get("/api/memory")
+def memory() -> dict[str, object]:
+    """What the agent currently holds.
+
+    Right now: raw notes, and no memories at all. The emptiness is the lesson — it is
+    what makes step 3 worth watching.
+    """
+    notes = storage.recent_notes()
+    return {
+        "notes": [
+            {"role": n.role, "content": n.content, "created_at": n.created_at} for n in notes
+        ],
+        "note_count": storage.count_notes(),
+        "memories": [],
+    }
+
+
+@app.post("/api/reset")
+def reset() -> dict[str, str]:
+    """Start over — so the demo can be replayed from scratch."""
+    storage.reset()
+    return {"status": "cleared"}
 
 
 @app.get("/")

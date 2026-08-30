@@ -6,189 +6,232 @@
   <title>Evelynn Lite — an agent's memory, made visible</title>
   <style>
     :root {
-      --bg: #12131a;
-      --panel: #1a1c25;
-      --line: #2a2d3a;
-      --text: #e6e7ec;
-      --muted: #8b8fa3;
-      --accent: #7dd3c0;
-      --warn: #e0a458;
-      --bad: #e06c75;
+      --bg: #12131a; --panel: #1a1c25; --line: #2a2d3a;
+      --text: #e6e7ec; --muted: #8b8fa3;
+      --accent: #7dd3c0; --warn: #e0a458; --bad: #e06c75;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0; background: var(--bg); color: var(--text);
       font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+      height: 100vh; display: flex; flex-direction: column;
     }
-    header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--line); }
-    h1 { margin: 0 0 .25rem; font-size: 1.25rem; font-weight: 600; }
-    header p { margin: 0; color: var(--muted); font-size: .9rem; }
-    main {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1px;
-      background: var(--line);
-      min-height: calc(100vh - 90px);
+    header {
+      padding: 1rem 1.5rem; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
     }
-    section { background: var(--panel); padding: 1.5rem 2rem; }
-    h2 {
-      margin: 0 0 1rem;
-      font-size: .75rem; font-weight: 600;
-      letter-spacing: .08em; text-transform: uppercase;
-      color: var(--muted);
+    .brand h1 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+    .brand p { margin: 0; color: var(--muted); font-size: .8rem; }
+    .controls { margin-left: auto; display: flex; align-items: center; gap: .5rem; }
+    main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); min-height: 0; }
+    section { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+    .head {
+      padding: .9rem 1.5rem; border-bottom: 1px solid var(--line);
+      font-size: .7rem; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
     }
-    .placeholder { color: var(--muted); font-size: .9rem; }
-    label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .4rem; }
-    select, button {
-      font: inherit;
-      background: #22252f;
-      color: var(--text);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: .5rem .7rem;
+    .body { flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem; }
+    select, button, input, textarea {
+      font: inherit; background: #22252f; color: var(--text);
+      border: 1px solid var(--line); border-radius: 6px; padding: .45rem .65rem;
     }
-    select { width: 100%; max-width: 420px; }
-    button { cursor: pointer; margin-top: .8rem; }
+    button { cursor: pointer; }
     button:hover:not(:disabled) { border-color: var(--accent); }
-    button:disabled { opacity: .5; cursor: default; }
-    .field { margin-bottom: 1.5rem; }
-    .note { font-size: .82rem; margin-top: .5rem; }
-    .note.warn { color: var(--warn); }
-    .note.bad { color: var(--bad); }
-    .note.ok { color: var(--accent); }
-    .reply {
-      margin-top: 1rem; padding: .8rem 1rem;
-      background: #22252f; border-left: 2px solid var(--accent); border-radius: 4px;
-      font-size: .9rem; white-space: pre-wrap;
+    button:disabled { opacity: .45; cursor: default; }
+    .ghost { background: none; color: var(--muted); font-size: .8rem; padding: .25rem .5rem; }
+    .msg { margin-bottom: 1rem; }
+    .who { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .msg.user .who { color: var(--accent); }
+    .bubble { white-space: pre-wrap; }
+    .composer { border-top: 1px solid var(--line); padding: 1rem 1.5rem; display: flex; gap: .5rem; }
+    .composer textarea { flex: 1; resize: none; height: 2.6rem; }
+    .note-line { padding: .4rem 0; border-bottom: 1px solid var(--line); font-size: .85rem; display: flex; gap: .6rem; }
+    .note-line .tag { color: var(--muted); font-size: .7rem; text-transform: uppercase; flex-shrink: 0; width: 4.5rem; }
+    .note-line .text { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lesson {
+      margin-top: 1.5rem; padding: 1rem 1.25rem;
+      border: 1px dashed var(--line); border-radius: 8px;
+      color: var(--muted); font-size: .87rem;
     }
+    .lesson strong { color: var(--text); font-weight: 600; }
+    .status { font-size: .78rem; }
+    .status.bad { color: var(--bad); }
+    .status.warn { color: var(--warn); }
+    .empty { color: var(--muted); font-size: .9rem; }
     code { background: #22252f; padding: .1rem .35rem; border-radius: 4px; font-size: .85em; }
-    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } body { height: auto; } }
   </style>
 </head>
 <body>
   <header>
-    <h1>Evelynn Lite</h1>
-    <p>Watch an agent's memory being built, forgotten and recalled.</p>
+    <div class="brand">
+      <h1>Evelynn Lite</h1>
+      <p>An agent's memory, made visible.</p>
+    </div>
+    <div class="controls">
+      <select id="chat-model" disabled><option>loading…</option></select>
+      <button id="hello" class="ghost" disabled>say hello</button>
+      <button id="reset" class="ghost">start over</button>
+    </div>
   </header>
 
   <main>
     <section>
-      <h2>Your model</h2>
-
-      <div class="field">
-        <label for="chat-model">Chat model</label>
-        <select id="chat-model" disabled>
-          <option>loading…</option>
-        </select>
-        <div class="note" id="chat-note"></div>
-        <button id="test" disabled>Say hello</button>
-        <div class="reply" id="reply" hidden></div>
+      <div class="head">
+        <span>Conversation</span>
+        <span class="status" id="status"></span>
       </div>
-
-      <div class="field">
-        <label for="embed-model">Embedding model</label>
-        <select id="embed-model" disabled>
-          <option>loading…</option>
-        </select>
-        <div class="note" id="embed-note"></div>
+      <div class="body" id="messages">
+        <p class="empty">Pick a model and say something.</p>
+      </div>
+      <div class="composer">
+        <textarea id="input" placeholder="Tell it something about yourself…" disabled></textarea>
+        <button id="send" disabled>Send</button>
       </div>
     </section>
 
     <section>
-      <h2>Memory</h2>
-      <p class="placeholder">
-        This panel will show what the agent writes down, what it turns into memories,
-        and which memories come back — with the reason why.
-      </p>
+      <div class="head">
+        <span>Memory</span>
+        <span class="status" id="counts"></span>
+      </div>
+      <div class="body">
+        <div id="notes"><p class="empty">Nothing written down yet.</p></div>
+        <div class="lesson">
+          <strong>Nothing here is a memory yet.</strong>
+          Talking only produces raw notes — a faithful transcript, and nothing more.
+          What the model appears to remember right now is just the transcript being
+          replayed to it on every turn. It disappears the moment the conversation
+          outgrows its context window.
+          <br /><br />
+          Turning notes into something durable is a separate pass. That is step 3.
+        </div>
+      </div>
     </section>
   </main>
 
   <script>
     const $ = (id) => document.getElementById(id);
+    const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
-    /** Fill a <select>, or explain why it is empty. Never leave it silently blank. */
-    function fill(select, note, names, emptyMessage, emptyClass) {
-      select.innerHTML = "";
-      if (!names.length) {
-        select.innerHTML = "<option>none available</option>";
-        select.disabled = true;
-        note.className = "note " + emptyClass;
-        note.textContent = emptyMessage;
-        return false;
-      }
-      for (const name of names) {
-        const option = document.createElement("option");
-        option.value = option.textContent = name;
-        select.appendChild(option);
-      }
-      select.disabled = false;
-      note.className = "note";
-      note.textContent = names.length + " installed";
-      return true;
+    function say(text, kind = "") {
+      $("status").className = "status " + kind;
+      $("status").textContent = text;
     }
 
     async function loadModels() {
       try {
-        const res = await fetch("/api/models");
-        const data = await res.json();
+        const data = await (await fetch("/api/models")).json();
+        const select = $("chat-model");
 
-        // Ollama unreachable: say so, with the address we tried and what to check.
-        // An empty dropdown and a broken connection must never look the same.
         if (data.error) {
-          for (const [sel, note] of [["chat-model", "chat-note"], ["embed-model", "embed-note"]]) {
-            $(sel).innerHTML = "<option>unavailable</option>";
-            $(sel).disabled = true;
-            $(note).className = "note bad";
-            $(note).textContent = data.error;
-          }
+          select.innerHTML = "<option>unavailable</option>";
+          say(data.error, "bad");
+          return;
+        }
+        if (!data.chat.length) {
+          select.innerHTML = "<option>none installed</option>";
+          say("No chat model found. Try: ollama pull qwen3:8b", "bad");
           return;
         }
 
-        const hasChat = fill(
-          $("chat-model"), $("chat-note"), data.chat,
-          "No chat model found. Install one with: ollama pull qwen3:8b",
-          "bad"
-        );
-        fill(
-          $("embed-model"), $("embed-note"), data.embedding,
-          "No embedding model. Semantic recall will fall back to keyword search — " +
-          "install one with: ollama pull nomic-embed-text",
-          "warn"
-        );
-        $("test").disabled = !hasChat;
+        select.innerHTML = data.chat.map((m) => `<option>${esc(m)}</option>`).join("");
+        select.disabled = false;
+        $("input").disabled = $("send").disabled = $("hello").disabled = false;
+
+        if (!data.embedding.length) {
+          say("No embedding model installed — recall will fall back to keyword search. Install one with: ollama pull nomic-embed-text", "warn");
+        } else {
+          say("");
+        }
       } catch (err) {
-        $("chat-note").className = "note bad";
-        $("chat-note").textContent = "Could not reach this app's server — " + err.message;
+        say("Could not reach this app's server — " + err.message, "bad");
       }
     }
 
-    $("test").addEventListener("click", async () => {
-      const button = $("test");
-      const reply = $("reply");
-      button.disabled = true;
-      button.textContent = "asking…";
-      reply.hidden = false;
-      reply.textContent = "…";
+    function renderMessages(notes) {
+      const box = $("messages");
+      if (!notes.length) {
+        box.innerHTML = '<p class="empty">Pick a model and say something.</p>';
+        return;
+      }
+      box.innerHTML = notes.map((n) => `
+        <div class="msg ${n.role}">
+          <div class="who">${n.role === "user" ? "you" : "evelynn"}</div>
+          <div class="bubble">${esc(n.content)}</div>
+        </div>`).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderMemory(data) {
+      $("counts").textContent = `${data.note_count} notes · ${data.memories.length} memories`;
+      const box = $("notes");
+      if (!data.notes.length) {
+        box.innerHTML = '<p class="empty">Nothing written down yet.</p>';
+        return;
+      }
+      box.innerHTML = data.notes.map((n) => `
+        <div class="note-line">
+          <span class="tag">${n.role}</span>
+          <span class="text">${esc(n.content)}</span>
+        </div>`).join("");
+    }
+
+    async function refresh() {
+      try {
+        const data = await (await fetch("/api/memory")).json();
+        renderMessages(data.notes);
+        renderMemory(data);
+      } catch (err) {
+        say("Lost the server — " + err.message, "bad");
+      }
+    }
+
+    async function send() {
+      const text = $("input").value.trim();
+      if (!text) return;
+      $("input").value = "";
+      $("send").disabled = true;
+      say("thinking…");
 
       try {
-        const res = await fetch("/api/models/test", {
+        const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model: $("chat-model").value }),
+          body: JSON.stringify({ model: $("chat-model").value, message: text }),
         });
         const data = await res.json();
-        reply.textContent = res.ok ? data.reply : "Failed — " + data.error;
+        say(res.ok ? "" : data.error, res.ok ? "" : "bad");
       } catch (err) {
-        reply.textContent = "Failed — " + err.message;
+        say("Failed — " + err.message, "bad");
       } finally {
-        button.disabled = false;
-        button.textContent = "Say hello";
+        $("send").disabled = false;
+        refresh();
       }
+    }
+
+    $("send").addEventListener("click", send);
+    $("input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+    $("reset").addEventListener("click", async () => {
+      await fetch("/api/reset", { method: "POST" });
+      refresh();
+    });
+    $("hello").addEventListener("click", async () => {
+      say("asking…");
+      const res = await fetch("/api/models/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: $("chat-model").value }),
+      });
+      const data = await res.json();
+      say(res.ok ? data.reply : data.error, res.ok ? "" : "bad");
     });
 
     loadModels();
+    refresh();
   </script>
 </body>
 </html>

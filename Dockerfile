@@ -18,7 +18,10 @@ COPY app ./app
 RUN pip install --no-cache-dir .
 
 # Never run as root. If the process is ever reachable, it should own as little as possible.
+# /srv/data holds the SQLite file and is a mount point: it must belong to the app user,
+# otherwise the first write fails with a permission error inside the container.
 RUN useradd --create-home --uid 10001 evelynn \
+    && mkdir -p /srv/data \
     && chown -R evelynn:evelynn /srv
 USER evelynn
 

@@ -87,6 +87,26 @@ async def list_models() -> Models:
     return Models(chat=sorted(chat), embedding=sorted(embedding))
 
 
+async def chat(model: str, history: list[dict[str, str]]) -> str:
+    """Answer, given the raw transcript so far.
+
+    Note what this does *not* do: it looks up nothing. The continuity a visitor feels at
+    this step comes entirely from replaying the transcript — which is exactly how a plain
+    chatbot works, and exactly what a memory is not. Once the transcript scrolls past the
+    window, that continuity is gone. Step 3 is where something durable starts to exist.
+    """
+    try:
+        async with httpx.AsyncClient(timeout=GENERATE_TIMEOUT_S) as client:
+            response = await client.post(
+                f"{BASE_URL}/api/chat",
+                json={"model": model, "messages": history, "stream": False},
+            )
+            response.raise_for_status()
+            return (response.json().get("message", {}).get("content") or "").strip()
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(_friendly_error(exc)) from exc
+
+
 async def say_hello(model: str) -> str:
     """Send one tiny prompt, to prove the chosen model really answers.
 
