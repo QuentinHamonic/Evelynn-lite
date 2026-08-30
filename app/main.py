@@ -50,6 +50,12 @@ class ChatRequest(BaseModel):
     embedding_model: str | None = Field(default=None, max_length=200)
 
 
+class ForgetRequest(BaseModel):
+    """Switch one memory off, or back on."""
+
+    forgotten: bool
+
+
 class SearchRequest(BaseModel):
     """A question asked of the memory alone. No chat model is involved, so none is asked for."""
 
@@ -222,6 +228,8 @@ def memory() -> dict[str, object]:
                 "episode_id": f.episode_id,
                 "quote": f.quote,
                 "grounded": f.grounded,
+                "forgotten": f.forgotten,
+                "forgotten_at": f.forgotten_at,
             }
             for f in storage.all_facts()
         ],
@@ -271,6 +279,23 @@ async def consolidate(request: ConsolidateRequest) -> JSONResponse:
         return JSONResponse(content=await consolidation.run(request.model, embedding_model))
     except RuntimeError as exc:
         return JSONResponse(status_code=503, content={"error": str(exc)})
+
+
+@app.post("/api/memory/facts/{fact_id}/forget")
+def forget(fact_id: int, request: ForgetRequest) -> JSONResponse:
+    """Stop a memory from coming back — without erasing it.
+
+    The row is kept and stays on screen, marked and dated. Deleting would be easier and
+    strictly worse: nobody could then tell a memory that was deliberately dropped from
+    one that was never learned, and nothing could be undone. Reversible by design, which
+    is also what makes it safe to try during a demo.
+    """
+    fact = storage.set_forgotten(fact_id, request.forgotten)
+    if fact is None:
+        return JSONResponse(status_code=404, content={"error": f"No memory with id {fact_id}."})
+    return JSONResponse(
+        content={"id": fact.id, "forgotten": fact.forgotten, "forgotten_at": fact.forgotten_at}
+    )
 
 
 @app.post("/api/reset")

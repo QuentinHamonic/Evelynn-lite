@@ -159,7 +159,12 @@ async def for_question(question: str, embedding_model: str | None) -> list[Recal
     still answers. Degrading beats failing: a visitor who has not installed one should
     see less, not nothing.
     """
-    facts = storage.all_facts()
+    # Only live memories are searched. A forgotten one is not filtered out further down
+    # with a reason attached, the way an unproven one is — it simply is not looked at.
+    # The two mechanisms answer different questions: *can this be trusted* (a judgement
+    # the system makes, and must show) versus *should this still come back* (a decision
+    # the person made, and expects to hold).
+    facts = storage.active_facts()
     if not facts:
         return []
 

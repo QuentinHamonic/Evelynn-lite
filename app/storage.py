@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -48,6 +48,11 @@ CREATE TABLE IF NOT EXISTS facts (
     -- The fact's vector, stored raw. NULL when no embedding model was available:
     -- recall then falls back to keywords instead of failing.
     embedding  BLOB,
+    -- When the memory was switched off, or NULL while it is still live. Forgetting is
+    -- not deleting: the row stays, so what the agent used to hold can still be audited
+    -- and switched back on. A date rather than a flag, because "when" costs nothing to
+    -- store and cannot be recovered later.
+    forgotten_at TEXT,
     created_at TEXT NOT NULL
 );
 
@@ -96,6 +101,7 @@ def _migrate(connection: sqlite3.Connection) -> None:
         ("quote", "TEXT NOT NULL DEFAULT ''"),
         ("grounded", "INTEGER NOT NULL DEFAULT 0"),
         ("embedding", "BLOB"),
+        ("forgotten_at", "TEXT"),
     ):
         if column not in existing:
             connection.execute(f"ALTER TABLE facts ADD COLUMN {column} {definition}")
@@ -167,6 +173,12 @@ class Fact:
     created_at: str
     #: Raw vector bytes, or None when the fact was written without an embedding model.
     embedding: bytes | None = None
+    #: When this memory was switched off, or None while it is still live.
+    forgotten_at: str | None = None
+
+    @property
+    def forgotten(self) -> bool:
+        return self.forgotten_at is not None
 
 
 def digested_up_to() -> int:
@@ -233,9 +245,54 @@ def all_episodes() -> list[Episode]:
     return [Episode(**dict(row)) for row in rows]
 
 
+_FACT_COLUMNS = "id, content, episode_id, quote, grounded, created_at, embedding, forgotten_at"
+
+
+def _as_fact(row: sqlite3.Row) -> Fact:
+    return Fact(**{**dict(row), "grounded": bool(row["grounded"])})
+
+
 def all_facts() -> list[Fact]:
+    """Everything ever learned, forgotten memories included.
+
+    This is what the screen shows. A memory switched off must stay visible, or
+    forgetting would be indistinguishable from data quietly disappearing.
+    """
+    rows = db().execute(f"SELECT {_FACT_COLUMNS} FROM facts ORDER BY id DESC").fetchall()
+    return [_as_fact(row) for row in rows]
+
+
+def active_facts() -> list[Fact]:
+    """What the agent may still recall. This is what recall searches.
+
+    The whole difference between the two functions above is which question they answer:
+    *what does this system hold* versus *what may it still bring back*. Keeping them
+    apart is what lets a memory be forgotten without being erased.
+    """
     rows = db().execute(
-        "SELECT id, content, episode_id, quote, grounded, created_at, embedding "
-        "FROM facts ORDER BY id DESC"
+        f"SELECT {_FACT_COLUMNS} FROM facts WHERE forgotten_at IS NULL ORDER BY id DESC"
     ).fetchall()
-    return [Fact(**{**dict(row), "grounded": bool(row["grounded"])}) for row in rows]
+    return [_as_fact(row) for row in rows]
+
+
+def set_forgotten(fact_id: int, forgotten: bool) -> Fact | None:
+    """Switch one memory off, or back on. Returns None if there is no such memory.
+
+    Idempotent: forgetting an already forgotten memory keeps the original date rather
+    than refreshing it, so the record of *when* it was switched off survives a double
+    click on the button.
+    """
+    row = db().execute(
+        f"SELECT {_FACT_COLUMNS} FROM facts WHERE id = ?", (fact_id,)
+    ).fetchone()
+    if row is None:
+        return None
+
+    fact = _as_fact(row)
+    if forgotten == fact.forgotten:
+        return fact
+
+    stamp = _now() if forgotten else None
+    db().execute("UPDATE facts SET forgotten_at = ? WHERE id = ?", (stamp, fact_id))
+    db().commit()
+    return replace(fact, forgotten_at=stamp)

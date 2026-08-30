@@ -170,6 +170,21 @@ Un souvenir peut s'éteindre : grisé, absent du rappel, toujours en base, réac
 **Fini quand** : on éteint un souvenir, il disparaît des rappels suivants sans disparaître
 de l'écran.
 
+**FAIT le 2026-08-30, vérifié en vrai** — et sur la base déjà remplie par l'étape 5, donc la
+migration additive est validée au passage. Avant : la question « what vessel is being
+repaired » ramène 2 souvenirs. On éteint « The person is restoring a 1972 Folkboat ». Après :
+elle en ramène 1. Le souvenir éteint est toujours à l'écran, barré, daté, avec sa citation
+d'origine intacte. On le rallume : il revient. Un identifiant inconnu répond 404.
+
+Le point de conception : **oublier n'est pas supprimer.** La ligne reste en base. Supprimer
+aurait été plus court et strictement pire — plus moyen de distinguer un souvenir abandonné
+volontairement d'un souvenir jamais appris, et rien de réversible. Vérifié par mutation :
+remplacer la mise à jour par un `DELETE` fait rougir les tests.
+
+Nuance à ne pas confondre avec l'étape 5 : un souvenir **non prouvé** est montré dans le
+rappel mais pas injecté (c'est un jugement du système, il doit se voir) ; un souvenir
+**éteint** ne remonte plus du tout (c'est une décision de la personne, elle doit tenir).
+
 ### Étape 7 — Le README
 
 Il porte la moitié de la valeur : les partis pris, pourquoi la consolidation est différée,

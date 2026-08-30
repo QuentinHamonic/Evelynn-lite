@@ -69,6 +69,14 @@
     .fact.ungrounded { border-left-color: var(--bad); }
     .fact .quote { display: block; font-size: .78rem; color: var(--muted); margin-top: .2rem; font-style: italic; }
     .fact .flag { display: block; font-size: .75rem; color: var(--bad); margin-top: .2rem; }
+    /* A forgotten memory stays on screen, struck through and dated. Removing it from
+       the list would make forgetting look exactly like data going missing. */
+    .fact.forgotten { border-left-style: dashed; }
+    .fact.forgotten .what { text-decoration: line-through; color: var(--muted); }
+    .fact .row { display: flex; gap: .6rem; align-items: baseline; }
+    .fact .row .what { flex: 1; }
+    .fact .toggle { font-size: .7rem; padding: .1rem .4rem; flex-shrink: 0; }
+    .fact .gone { display: block; font-size: .72rem; color: var(--muted); margin-top: .2rem; }
 
     /* A recalled memory, with the two searches shown side by side. Seeing one column
        score zero while the other finds the memory is the whole point of this panel. */
@@ -243,11 +251,19 @@
           (data.facts.length
             ? '<div class="subhead">Facts</div>' +
               data.facts.map((f) => `
-                <div class="fact${f.grounded ? "" : " ungrounded"}">
-                  ${esc(f.content)}
+                <div class="fact${f.grounded ? "" : " ungrounded"}${f.forgotten ? " forgotten" : ""}">
+                  <div class="row">
+                    <span class="what">${esc(f.content)}</span>
+                    <button class="ghost toggle" data-fact="${f.id}" data-forget="${f.forgotten ? "0" : "1"}">
+                      ${f.forgotten ? "remember" : "forget"}
+                    </button>
+                  </div>
                   ${f.grounded
                     ? `<span class="quote">“${esc(f.quote)}”</span>`
                     : '<span class="flag">no evidence in the transcript — the model added this on its own</span>'}
+                  ${f.forgotten
+                    ? '<span class="gone">forgotten — still stored, no longer recalled</span>'
+                    : ""}
                 </div>`).join("")
             : "")
         : "";
@@ -392,6 +408,29 @@
       } finally {
         button.textContent = "Digest";
         refresh();
+      }
+    });
+
+    // Delegated, because the list is re-rendered on every refresh: binding each button
+    // individually would leave listeners behind on nodes that no longer exist.
+    $("memories").addEventListener("click", async (e) => {
+      const button = e.target.closest(".toggle");
+      if (!button) return;
+      button.disabled = true;
+      try {
+        const res = await fetch(`/api/memory/facts/${button.dataset.fact}/forget`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ forgotten: button.dataset.forget === "1" }),
+        });
+        if (!res.ok) say((await res.json()).error, "bad");
+      } catch (err) {
+        say("Failed — " + err.message, "bad");
+      } finally {
+        // Re-run the last question, so the effect on recall is visible immediately
+        // rather than only on the next thing typed.
+        await refresh();
+        if ($("question").value.trim()) askMemory();
       }
     });
 

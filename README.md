@@ -60,7 +60,7 @@ counts as "done" for each step.
 - [x] **Step 3** — consolidate: notes become memories *(verified: 4 real notes became 1 episode and 6 facts; pressing Digest again does nothing, by design)*
 - [x] **Step 4** — provenance: where a memory came from *(verified: a real run flagged 7 fabricated facts out of 7 — the model was summarising its own replies)*
 - [x] **Step 5** — recall, with reasons *(verified: a question sharing no word with the memory found it anyway — 0.00 on words, 0.75 on meaning — and the page shows both scores and why a memory was held back)*
-- [ ] **Step 6** — forgetting
+- [x] **Step 6** — forgetting *(verified on the database step 5 had already filled: a recall returning 2 memories returns 1 after one is switched off — and the switched-off memory is still on screen, struck through, dated, with its evidence intact)*
 - [ ] **Step 7** — write it up
 
 ---
