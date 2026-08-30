@@ -231,3 +231,29 @@ Voix, avatar, Discord, Twitch, vision, agents, outils, authentification, comptes
 multi-utilisateur, déploiement distant. Rien de tout cela n'entre, même « juste un peu ».
 
 Une idée qui surgit pendant le travail devient une ligne dans ce fichier, jamais du code.
+
+## 8. Après le plan : MCP (2026-08-30)
+
+Ajouté hors du plan initial, parce que l'offre de stage visée cite MCP nommément. La
+mémoire est exposée à d'autres agents via le Model Context Protocol, en **lecture seule**,
+choix tranché par Arka.
+
+Le serveur est une **façade** sur l'API HTTP de l'app, pas une seconde implémentation :
+le classement, la provenance et l'oubli restent à un seul endroit. Dupliquer la logique
+aurait été plus rapide à écrire et garanti de diverger en une semaine.
+
+Deux outils. `search_memory` ne rend que les souvenirs dont la preuve a été vérifiée, et
+dit combien il en a retenus ; `inspect_memory` montre tout, y compris les non prouvés et
+les éteints, parce qu'un faux souvenir inauditable est un faux souvenir que personne ne
+trouvera jamais.
+
+**Vérifié en vrai** avec un client MCP réel en stdio contre le conteneur : les deux outils
+sont découverts, la recherche par le sens répond (0,00 sur les mots, 0,58 sur le sens), et
+un souvenir éteint dans le navigateur ne remonte pas par le protocole. Le garde-fou de la
+décision est testé par mutation : ajouter un outil d'écriture fait rougir la suite.
+
+Deux incidents à retenir de cette session. Le SDK MCP est passé en 2.x et `FastMCP` s'y
+appelle désormais `MCPServer` : coder de mémoire aurait échoué, lire l'API installée a pris
+deux minutes. Et un raccourci de conversion CRLF a **vidé** `app/mcp_server.py` : ouvrir le
+fichier cible en écriture le tronque avant que la lecture ne soit évaluée. Lire, fermer,
+puis écrire.

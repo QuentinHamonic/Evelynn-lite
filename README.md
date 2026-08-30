@@ -172,6 +172,45 @@ binding, that is on you.
 
 ---
 
+## Use the memory from another agent (MCP)
+
+The memory is also reachable over the [Model Context Protocol](https://modelcontextprotocol.io),
+so an agent that is not this one can search it. Point an MCP client at:
+
+```json
+{
+  "mcpServers": {
+    "evelynn-lite-memory": {
+      "command": "python",
+      "args": ["-m", "app.mcp_server"],
+      "env": { "EVELYNN_LITE_URL": "http://127.0.0.1:8080" }
+    }
+  }
+}
+```
+
+Install the extra first with `pip install -e ".[mcp]"`, and keep the container running.
+The server is a facade over the same HTTP API the browser uses, so ranking, provenance
+and forgetting live in one place and cannot drift apart from it.
+
+Two tools, and **no way to write**. `search_memory` returns memories relevant to a
+question, each with the words that support it and the two scores that made it surface.
+`inspect_memory` shows the whole store for auditing, including entries that were never
+verified and entries that were switched off.
+
+Read-only is a decision, not an omission. An external agent able to write here would be
+the cleanest possible path for memory poisoning: text it read anywhere becomes a memory,
+that memory is recalled later, and it shapes answers nobody authorised. A test asserts the
+exact set of exposed tools, so adding a writing one has to be deliberate.
+
+The same reasoning applies one level down. `search_memory` returns only memories whose
+evidence was verified, and reports how many it held back. A calling agent puts whatever it
+receives into its reply, so handing it an unverified memory with a warning attached would
+be asking a label to do a boundary's job. Forgetting holds here too: a memory switched off
+in the browser does not come back over the protocol.
+
+---
+
 ## How it is tested
 
 ```bash
@@ -179,7 +218,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Seventy tests, and they start from the real entry point, the app as a browser reaches it,
+Seventy-seven tests, and they start from the real entry point, the app as a browser reaches it,
 rather than from internal functions. A test proving a component works does not prove the
 product ever calls it. That rule is here because the opposite cost real time in the larger
 project this one is drawn from: a memory subsystem with a green test suite that nothing in

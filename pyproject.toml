@@ -18,6 +18,11 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
 ]
+# Only needed to expose the memory to other agents over MCP. The container itself does
+# not need it, so it stays out of the image.
+mcp = [
+    "mcp>=2.1",
+]
 
 [tool.ruff]
 line-length = 100
