@@ -87,15 +87,21 @@ def main() -> int:
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        # Twice the pixels, so the text stays readable when GitHub scales the image down.
-        page = browser.new_page(viewport=VIEWPORT, device_scale_factor=2)
+        # Deliberately 1x. At device_scale_factor=2 Chromium paints ghost copies of
+        # right-aligned text into the left column: the score values and the Search
+        # button appear in the conversation panel, at the same heights as the real
+        # ones. The DOM is clean (measured: nothing overflows, every box is where it
+        # should be), so this is a compositing artefact of the doubled backing store
+        # rather than a layout bug. It shows in headless and windowed mode alike.
+        # 1440px wide is plenty for a README, which renders at roughly 900.
+        page = browser.new_page(viewport=VIEWPORT)
         page.goto(APP)
 
         # The pickers fill in from /api/models; nothing is worth photographing before that.
         page.wait_for_selector("#chat-model:not([disabled])", timeout=30_000)
         page.select_option("#chat-model", args.model)
         page.select_option("#embed-model", args.embedding)
-        page.wait_for_timeout(400)
+        page.wait_for_timeout(1200)
 
         print("2. talking writes notes, not memories")
         shot(page, "01-notes-only.png")
@@ -109,14 +115,14 @@ def main() -> int:
         page.select_option("#chat-model", args.model)
         page.select_option("#embed-model", args.embedding)
         page.wait_for_selector(".fact", timeout=10_000)
-        page.wait_for_timeout(400)
+        page.wait_for_timeout(1200)
         shot(page, "02-memories-with-evidence.png")
 
         print("4. asking in different words")
         page.fill("#question", QUESTION)
         page.click("#search")
         page.wait_for_selector(".hit", timeout=60_000)
-        page.wait_for_timeout(400)
+        page.wait_for_timeout(1200)
         shot(page, "03-recall-with-reasons.png")
 
         print("5. switching one memory off")
@@ -125,7 +131,7 @@ def main() -> int:
         # that was not being recalled would demonstrate nothing.
         page.click(".fact:has-text('Folkboat') .toggle")
         page.wait_for_selector(".fact.forgotten", timeout=15_000)
-        page.wait_for_timeout(800)
+        page.wait_for_timeout(1200)
         shot(page, "04-forgetting.png")
 
         browser.close()

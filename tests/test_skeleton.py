@@ -66,6 +66,6 @@ def test_nothing_a_model_writes_can_widen_the_page():
     """
     body = client.get("/").text
 
-    assert "minmax(0, 1fr)" in body, "grid columns must be allowed to shrink"
+    assert "minmax(0," in body, "grid columns must be allowed to shrink"
     assert "min-width: 0" in body, "flex children must be allowed to shrink"
     assert "overflow-wrap: anywhere" in body, "long unbroken words must be breakable"

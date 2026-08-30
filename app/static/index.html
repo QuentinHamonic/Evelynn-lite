@@ -9,6 +9,8 @@
       --bg: #12131a; --panel: #1a1c25; --line: #2a2d3a;
       --text: #e6e7ec; --muted: #8b8fa3;
       --accent: #7dd3c0; --warn: #e0a458; --bad: #e06c75;
+      /* One colour per search, so the two bars are told apart at a glance. */
+      --words: #5c6785; --meaning: #7dd3c0;
     }
     * { box-sizing: border-box; }
     body {
@@ -26,7 +28,7 @@
     /* minmax(0, 1fr) rather than 1fr: a grid track refuses by default to become narrower
        than its content, so one unbreakable sentence would widen its column, then the grid,
        then the whole page. Same reason for min-width on the flex children below. */
-    main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    main { flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       gap: 1px; background: var(--line); min-height: 0; }
     section { background: var(--panel); display: flex; flex-direction: column;
       min-height: 0; min-width: 0; }
@@ -37,6 +39,8 @@
       display: flex; justify-content: space-between; align-items: center;
     }
     .body { flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem; }
+    #messages { display: flex; flex-direction: column; justify-content: flex-end; }
+    #messages > * { flex-shrink: 0; }
     select, button, input, textarea {
       font: inherit; background: #22252f; color: var(--text);
       border: 1px solid var(--line); border-radius: 6px; padding: .45rem .65rem;
@@ -67,6 +71,8 @@
       color: var(--muted); font-size: .87rem;
     }
     .lesson strong { color: var(--text); font-weight: 600; }
+    /* No rule above it when it opens the panel. */
+    .subhead.bare { margin-top: 0; border-top: none; padding-top: 0; }
     .subhead {
       margin: 1.75rem 0 .6rem; font-size: .7rem; letter-spacing: .08em;
       text-transform: uppercase; color: var(--muted);
@@ -101,9 +107,12 @@
     .hit .score { flex: 1; }
     .hit .score .label { font-size: .7rem; color: var(--muted); text-transform: uppercase;
       letter-spacing: .04em; display: flex; justify-content: space-between; }
-    .hit .bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: .2rem; }
-    .hit .bar > span { display: block; height: 100%; border-radius: 2px; background: var(--muted); }
-    .hit .score.wins .bar > span { background: currentColor; }
+    .hit .bar { height: 6px; border-radius: 3px; background: var(--line); margin-top: .25rem; }
+    .hit .bar > span { display: block; height: 100%; border-radius: 3px;
+      background: var(--words); transition: width .35s ease; }
+    .hit .score.meaning .bar > span { background: var(--meaning); }
+    .hit .score .label { font-variant-numeric: tabular-nums; }
+    .hit .score.meaning .label { color: var(--meaning); }
     .hit .why { font-size: .75rem; color: var(--muted); margin-top: .35rem; }
     .hit .why.blocked { color: var(--bad); }
     .fresh { animation: appear .5s ease; }
@@ -156,8 +165,6 @@
         </span>
       </div>
       <div class="body">
-        <div id="memories"></div>
-
         <div class="lesson" id="lesson">
           <strong>Nothing here is a memory yet.</strong>
           Talking only produces raw notes — a faithful transcript, and nothing more.
@@ -168,12 +175,18 @@
           Press <strong>Digest</strong> to run the pass that turns notes into memories.
         </div>
 
-        <div class="subhead">Ask the memory</div>
-        <div class="composer search">
-          <input id="question" placeholder="Ask in different words — “what is he working on?”" />
-          <button id="search" class="ghost">Search</button>
+        <!-- Hidden until there is something to search: an empty search box above an
+             empty memory would only ask a question the page cannot yet answer. -->
+        <div id="ask" hidden>
+          <div class="subhead bare">Ask the memory</div>
+          <div class="composer search">
+            <input id="question" placeholder="Ask in different words — “what is he working on?”" />
+            <button id="search" class="ghost">Search</button>
+          </div>
+          <div id="recall"></div>
         </div>
-        <div id="recall"></div>
+
+        <div id="memories"></div>
 
         <div class="subhead">Raw notes</div>
         <div id="notes"><p class="empty">Nothing written down yet.</p></div>
@@ -259,8 +272,10 @@
         ? `Digest ${data.undigested} new notes`
         : data.consolidate_reason;
 
-      // The lesson stays until there is something to replace it with.
+      // The lesson stays until there is something to replace it with, and the search
+      // appears at the same moment: exactly when the memory has something to say.
       $("lesson").hidden = data.episodes.length > 0;
+      $("ask").hidden = data.facts.length === 0;
 
       $("memories").innerHTML = data.episodes.length
         ? data.episodes.map((e) => `
@@ -300,10 +315,10 @@
         </div>`).join("");
     }
 
-    function bar(label, value, wins) {
+    function bar(label, value, kind) {
       const width = Math.round(Math.max(0, Math.min(1, value)) * 100);
       return `
-        <div class="score${wins ? " wins" : ""}">
+        <div class="score ${kind}">
           <div class="label"><span>${label}</span><span>${value.toFixed(2)}</span></div>
           <div class="bar"><span style="width:${width}%"></span></div>
         </div>`;
@@ -320,18 +335,17 @@
       }
 
       box.innerHTML = results.map((r) => {
-        const semanticWins = r.semantic_score > r.keyword_score;
         // Spelled out rather than left to the scores: a visitor should not have to
         // infer that a memory was found but deliberately kept out of the answer.
         const why = r.injected
           ? `<div class="why">${esc(r.reasons.join(" · "))} — used in the answer</div>`
           : `<div class="why blocked">${esc(r.reasons.join(" · "))} — shown, but not given to the model</div>`;
         return `
-          <div class="hit${r.injected ? "" : " held-back"}">
+          <div class="hit fresh${r.injected ? "" : " held-back"}">
             <div>${esc(r.content)}</div>
             <div class="scores">
-              ${bar("words", r.keyword_score, !semanticWins && r.keyword_score > 0)}
-              ${bar(semantic ? "meaning" : "meaning (off)", r.semantic_score, semanticWins)}
+              ${bar("words", r.keyword_score, "words")}
+              ${bar(semantic ? "meaning" : "meaning (off)", r.semantic_score, "meaning")}
             </div>
             ${why}
           </div>`;
@@ -427,7 +441,10 @@
         say("Failed — " + err.message, "bad");
       } finally {
         button.textContent = "Digest";
-        refresh();
+        await refresh();
+        // Mark what the pass just produced, so the change is seen rather than found.
+        $("memories").querySelectorAll(".fact, .episode")
+          .forEach((el) => el.classList.add("fresh"));
       }
     });
 
