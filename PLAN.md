@@ -148,6 +148,19 @@ côte : mots-clés et sens.
 **Fini quand** : une question formulée avec d'autres mots que le souvenir le retrouve quand
 même, et que l'écran montre pourquoi.
 
+**FAIT le 2026-08-30, vérifié en vrai.** Deux souvenirs sur la restauration d'un voilier
+(« The person is restoring a 1972 Folkboat »), puis la question « what vessel is being
+repaired » : pas un seul mot en commun, score de mots à 0,00, score de sens à 0,75, souvenir
+retrouvé. L'écran affiche les deux barres côte à côte et le motif.
+
+Ce que la mesure a appris en passant, et qui ne se devinait pas : le seuil de similarité
+n'est pas transférable d'un modèle d'embedding à l'autre, et surtout, une question **sans
+sujet** (« rappelle-moi ce que j'ai dit ») marque 0,37 — exactement le score que donnent
+« comment faire du pain » ou « explique Kubernetes » contre les mêmes souvenirs. Aucun seuil
+ne peut les séparer. Ce n'est pas un réglage raté : cette question ne parle de rien, donc il
+n'y a rien à rapprocher. Les chiffres sont gravés dans `app/recall.py` et dans un test
+paramétré, pour qu'on ne les rebouge pas à l'aveugle.
+
 **Si le projet s'arrête ici, il est déjà complet.** Le squelette est visible.
 
 ### Étape 6 — Oublier *(bonus)*

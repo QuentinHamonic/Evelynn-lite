@@ -138,6 +138,28 @@ async def extract_json(model: str, prompt: str) -> dict:
     return parsed
 
 
+async def embed(model: str, text: str) -> list[float]:
+    """Turn text into a vector, using the user's own embedding model.
+
+    Going through Ollama means the container needs no machine-learning stack of its own:
+    no PyTorch, no model library, nothing to download at build time. The user already has
+    a model server running — it may as well do this too.
+    """
+    try:
+        async with httpx.AsyncClient(timeout=GENERATE_TIMEOUT_S) as client:
+            response = await client.post(
+                f"{BASE_URL}/api/embeddings", json={"model": model, "prompt": text}
+            )
+            response.raise_for_status()
+            vector = response.json().get("embedding") or []
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(_friendly_error(exc)) from exc
+
+    if not vector:
+        raise RuntimeError(f"{model} returned an empty embedding.")
+    return [float(value) for value in vector]
+
+
 async def say_hello(model: str) -> str:
     """Send one tiny prompt, to prove the chosen model really answers.
 

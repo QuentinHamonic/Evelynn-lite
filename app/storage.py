@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("EVELYNN_DB", "/srv/data/evelynn-lite.db"))
@@ -45,6 +45,9 @@ CREATE TABLE IF NOT EXISTS facts (
     episode_id INTEGER NOT NULL REFERENCES episodes(id),
     quote      TEXT NOT NULL DEFAULT '',
     grounded   INTEGER NOT NULL DEFAULT 0,
+    -- The fact's vector, stored raw. NULL when no embedding model was available:
+    -- recall then falls back to keywords instead of failing.
+    embedding  BLOB,
     created_at TEXT NOT NULL
 );
 
@@ -68,7 +71,7 @@ class Note:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def connect() -> sqlite3.Connection:
@@ -92,6 +95,7 @@ def _migrate(connection: sqlite3.Connection) -> None:
     for column, definition in (
         ("quote", "TEXT NOT NULL DEFAULT ''"),
         ("grounded", "INTEGER NOT NULL DEFAULT 0"),
+        ("embedding", "BLOB"),
     ):
         if column not in existing:
             connection.execute(f"ALTER TABLE facts ADD COLUMN {column} {definition}")
@@ -161,6 +165,8 @@ class Fact:
     #: Whether that quote was actually found in the transcript.
     grounded: bool
     created_at: str
+    #: Raw vector bytes, or None when the fact was written without an embedding model.
+    embedding: bytes | None = None
 
 
 def digested_up_to() -> int:
@@ -184,7 +190,7 @@ def undigested_notes() -> list[Note]:
 
 def save_memories(
     summary: str,
-    facts: list[tuple[str, str, bool]],
+    facts: list[tuple[str, str, bool, bytes | None]],
     note_count: int,
     last_note_id: int,
 ) -> Episode:
@@ -202,11 +208,11 @@ def save_memories(
             (summary, note_count, created_at),
         )
         episode_id = cursor.lastrowid
-        for content, quote, grounded in facts:
+        for content, quote, grounded, embedding in facts:
             connection.execute(
-                "INSERT INTO facts (content, episode_id, quote, grounded, created_at) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (content, episode_id, quote, int(grounded), created_at),
+                "INSERT INTO facts (content, episode_id, quote, grounded, created_at, embedding) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (content, episode_id, quote, int(grounded), created_at, embedding),
             )
         connection.execute(
             "INSERT INTO cursor (id, last_note_id) VALUES (1, ?) "
@@ -229,6 +235,7 @@ def all_episodes() -> list[Episode]:
 
 def all_facts() -> list[Fact]:
     rows = db().execute(
-        "SELECT id, content, episode_id, quote, grounded, created_at FROM facts ORDER BY id DESC"
+        "SELECT id, content, episode_id, quote, grounded, created_at, embedding "
+        "FROM facts ORDER BY id DESC"
     ).fetchall()
     return [Fact(**{**dict(row), "grounded": bool(row["grounded"])}) for row in rows]

@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
+
 from app import ollama, storage
 
 #: Below this, there is not enough material for a summary worth the name.
@@ -148,7 +150,7 @@ def _check_facts(raw: object, transcript: str) -> list[ExtractedFact]:
     return facts
 
 
-async def run(model: str) -> dict:
+async def run(model: str, embedding_model: str | None = None) -> dict:
     """Digest everything not yet digested. Safe to call twice."""
     notes = storage.undigested_notes()
     decision = decide(len(notes))
@@ -168,9 +170,24 @@ async def run(model: str) -> dict:
         raise RuntimeError("The model returned no episode for this transcript.")
 
     facts = _check_facts(answer.get("facts"), _evidence(notes))
+
+    # Embed each fact as it is written, so recall never has to embed the whole store
+    # at question time. Without an embedding model the vector is simply absent and
+    # recall falls back to keywords — the fact is still worth keeping.
+    rows = []
+    for fact in facts:
+        vector = None
+        if embedding_model:
+            try:
+                values = await ollama.embed(embedding_model, fact.statement)
+                vector = np.array(values, dtype=np.float32).tobytes()
+            except RuntimeError:
+                vector = None
+        rows.append((fact.statement, fact.quote, fact.grounded, vector))
+
     episode = storage.save_memories(
         summary=summary,
-        facts=[(f.statement, f.quote, f.grounded) for f in facts],
+        facts=rows,
         note_count=len(notes),
         last_note_id=notes[-1].id,
     )

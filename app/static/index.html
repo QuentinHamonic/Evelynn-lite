@@ -69,6 +69,23 @@
     .fact.ungrounded { border-left-color: var(--bad); }
     .fact .quote { display: block; font-size: .78rem; color: var(--muted); margin-top: .2rem; font-style: italic; }
     .fact .flag { display: block; font-size: .75rem; color: var(--bad); margin-top: .2rem; }
+
+    /* A recalled memory, with the two searches shown side by side. Seeing one column
+       score zero while the other finds the memory is the whole point of this panel. */
+    .composer.search { padding: 0 0 .6rem; }
+    .composer.search input { flex: 1; padding: .5rem .6rem; font: inherit; font-size: .9rem;
+      border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+    .hit { padding: .5rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+    .hit.held-back { opacity: .65; }
+    .hit .scores { display: flex; gap: 1rem; margin-top: .35rem; }
+    .hit .score { flex: 1; }
+    .hit .score .label { font-size: .7rem; color: var(--muted); text-transform: uppercase;
+      letter-spacing: .04em; display: flex; justify-content: space-between; }
+    .hit .bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: .2rem; }
+    .hit .bar > span { display: block; height: 100%; border-radius: 2px; background: var(--muted); }
+    .hit .score.wins .bar > span { background: currentColor; }
+    .hit .why { font-size: .75rem; color: var(--muted); margin-top: .35rem; }
+    .hit .why.blocked { color: var(--bad); }
     .fresh { animation: appear .5s ease; }
     @keyframes appear { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
     .status { font-size: .78rem; }
@@ -87,6 +104,9 @@
     </div>
     <div class="controls">
       <select id="chat-model" disabled><option>loading…</option></select>
+      <select id="embed-model" disabled title="Model used to search memories by meaning">
+        <option>loading…</option>
+      </select>
       <button id="hello" class="ghost" disabled>say hello</button>
       <button id="reset" class="ghost">start over</button>
     </div>
@@ -128,6 +148,13 @@
           Press <strong>Digest</strong> to run the pass that turns notes into memories.
         </div>
 
+        <div class="subhead">Ask the memory</div>
+        <div class="composer search">
+          <input id="question" placeholder="Ask in different words — “what is he working on?”" />
+          <button id="search" class="ghost">Search</button>
+        </div>
+        <div id="recall"></div>
+
         <div class="subhead">Raw notes</div>
         <div id="notes"><p class="empty">Nothing written down yet.</p></div>
       </div>
@@ -163,9 +190,15 @@
         select.disabled = false;
         $("input").disabled = $("send").disabled = $("hello").disabled = false;
 
+        const embed = $("embed-model");
         if (!data.embedding.length) {
+          // Degraded, not broken: the keyword search still answers, and the picker
+          // says so rather than sitting there empty.
+          embed.innerHTML = "<option value=''>no embedding model</option>";
           say("No embedding model installed — recall will fall back to keyword search. Install one with: ollama pull nomic-embed-text", "warn");
         } else {
+          embed.innerHTML = data.embedding.map((m) => `<option>${esc(m)}</option>`).join("");
+          embed.disabled = false;
           say("");
         }
       } catch (err) {
@@ -231,6 +264,65 @@
         </div>`).join("");
     }
 
+    function bar(label, value, wins) {
+      const width = Math.round(Math.max(0, Math.min(1, value)) * 100);
+      return `
+        <div class="score${wins ? " wins" : ""}">
+          <div class="label"><span>${label}</span><span>${value.toFixed(2)}</span></div>
+          <div class="bar"><span style="width:${width}%"></span></div>
+        </div>`;
+    }
+
+    function renderRecall(payload) {
+      const box = $("recall");
+      if (!payload) { box.innerHTML = ""; return; }
+
+      const { results, semantic } = payload;
+      if (!results.length) {
+        box.innerHTML = '<p class="empty">Nothing in memory matches that — yet.</p>';
+        return;
+      }
+
+      box.innerHTML = results.map((r) => {
+        const semanticWins = r.semantic_score > r.keyword_score;
+        // Spelled out rather than left to the scores: a visitor should not have to
+        // infer that a memory was found but deliberately kept out of the answer.
+        const why = r.injected
+          ? `<div class="why">${esc(r.reasons.join(" · "))} — used in the answer</div>`
+          : `<div class="why blocked">${esc(r.reasons.join(" · "))} — shown, but not given to the model</div>`;
+        return `
+          <div class="hit${r.injected ? "" : " held-back"}">
+            <div>${esc(r.content)}</div>
+            <div class="scores">
+              ${bar("words", r.keyword_score, !semanticWins && r.keyword_score > 0)}
+              ${bar(semantic ? "meaning" : "meaning (off)", r.semantic_score, semanticWins)}
+            </div>
+            ${why}
+          </div>`;
+      }).join("");
+    }
+
+    async function askMemory() {
+      const question = $("question").value.trim();
+      if (!question) { renderRecall(null); return; }
+
+      $("search").disabled = true;
+      try {
+        const res = await fetch("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, embedding_model: $("embed-model").value || null }),
+        });
+        const data = await res.json();
+        if (res.ok) renderRecall(data);
+        else say(data.error || "Search failed", "bad");
+      } catch (err) {
+        say("Failed — " + err.message, "bad");
+      } finally {
+        $("search").disabled = false;
+      }
+    }
+
     async function refresh() {
       try {
         const data = await (await fetch("/api/memory")).json();
@@ -252,10 +344,19 @@
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model: $("chat-model").value, message: text }),
+          body: JSON.stringify({
+            model: $("chat-model").value,
+            message: text,
+            embedding_model: $("embed-model").value || null,
+          }),
         });
         const data = await res.json();
         say(res.ok ? "" : data.error, res.ok ? "" : "bad");
+        // Show what the answer was actually built on, for the turn just taken.
+        if (res.ok && data.recalled) {
+          $("question").value = text;
+          renderRecall({ results: data.recalled, semantic: $("embed-model").value });
+        }
       } catch (err) {
         say("Failed — " + err.message, "bad");
       } finally {
@@ -274,7 +375,10 @@
         const res = await fetch("/api/consolidate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model: $("chat-model").value }),
+          body: JSON.stringify({
+            model: $("chat-model").value,
+            embedding_model: $("embed-model").value || null,
+          }),
         });
         const data = await res.json();
         if (!res.ok) say(data.error, "bad");
@@ -291,12 +395,18 @@
       }
     });
 
+    $("search").addEventListener("click", askMemory);
+    $("question").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); askMemory(); }
+    });
     $("send").addEventListener("click", send);
     $("input").addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
     });
     $("reset").addEventListener("click", async () => {
       await fetch("/api/reset", { method: "POST" });
+      $("question").value = "";
+      renderRecall(null);
       refresh();
     });
     $("hello").addEventListener("click", async () => {
