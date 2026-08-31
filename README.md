@@ -175,22 +175,6 @@ and no green badge stands in for that.
 
 ---
 
-## Build log
-
-Each step had a criterion observed in a running container before it counted as done.
-[PLAN.md](PLAN.md) has the reasoning.
-
-- [x] **Step 0** the skeleton runs: Docker, one page, a health probe
-- [x] **Step 1** plug in your own model
-- [x] **Step 2** talk, and store nothing but notes *(survived a restart)*
-- [x] **Step 3** consolidate: notes become memories *(pressing Digest twice does nothing)*
-- [x] **Step 4** provenance *(a real run flagged 7 fabricated facts out of 7)*
-- [x] **Step 5** recall, with reasons *(0.00 on words, 0.75 on meaning)*
-- [x] **Step 6** forgetting *(2 recalled memories become 1, and the other stays on screen)*
-- [x] **Step 7** write it up
-
----
-
 ## Related
 
 **[Mnemis](https://github.com/QuentinHamonic/Mnemis)** is the retrieval layer as a
