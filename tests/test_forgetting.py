@@ -1,11 +1,11 @@
-"""Acceptance tests for step 6 — a memory can be switched off without being erased.
+"""Acceptance tests for step 6 - a memory can be switched off without being erased.
 
 The distinction being defended is the whole point of the step: *forgotten* and *deleted*
 look the same from the outside and are not the same thing at all. A forgotten memory stops
 coming back, stays on screen, keeps its provenance, and can be switched on again.
 
 Deleting would have been three lines shorter and would have thrown away the only thing
-that makes memory governable — the ability to see what the agent used to hold, and why it
+that makes memory governable - the ability to see what the agent used to hold, and why it
 stopped holding it.
 """
 
@@ -139,7 +139,7 @@ def test_a_forgotten_memory_is_never_put_in_front_of_the_model(two_memories, mon
 
 
 def test_forgetting_survives_a_restart(two_memories):
-    """The switch is written down, not held in memory — it must outlive the process."""
+    """The switch is written down, not held in memory - it must outlive the process."""
     target = two_memories[0]
     forget(target.id)
 

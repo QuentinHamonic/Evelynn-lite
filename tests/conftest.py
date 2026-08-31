@@ -1,7 +1,7 @@
 """Test setup.
 
 The database path is read when `app.storage` is imported, so it has to be redirected
-before that happens — conftest runs first, which is exactly what it is for. Tests must
+before that happens - conftest runs first, which is exactly what it is for. Tests must
 never touch the real file: a suite that can destroy data is a suite nobody dares run.
 """
 

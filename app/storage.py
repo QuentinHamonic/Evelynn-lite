@@ -1,6 +1,6 @@
 """Where things are written down.
 
-At this step there is exactly one table: the raw transcript. That is the point — talking
+At this step there is exactly one table: the raw transcript. That is the point - talking
 produces notes, nothing else. Memories are a different shape, written by a different pass,
 and they arrive in step 3.
 
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS episodes (
 -- It keeps a link to where it came from, so a memory can always be traced back.
 -- `quote` is the evidence: the words from the transcript that produced this fact.
 -- `grounded` says whether that quote was actually found there. A fact with no evidence
--- is kept, not dropped — but it is never mistaken for one that has some.
+-- is kept, not dropped - but it is never mistaken for one that has some.
 CREATE TABLE IF NOT EXISTS facts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     content    TEXT NOT NULL,
@@ -94,7 +94,7 @@ def _migrate(connection: sqlite3.Connection) -> None:
 
     Additive only: nothing is dropped and nothing is rewritten, so an existing volume
     keeps its memories. Facts written before provenance existed default to ungrounded,
-    which is the honest answer — no evidence was recorded for them.
+    which is the honest answer - no evidence was recorded for them.
     """
     existing = {row["name"] for row in connection.execute("PRAGMA table_info(facts)")}
     for column, definition in (
@@ -131,7 +131,7 @@ def write_note(role: str, content: str) -> Note:
 
 
 def recent_notes(limit: int = 50) -> list[Note]:
-    """The transcript, oldest first — the order a conversation is read in."""
+    """The transcript, oldest first - the order a conversation is read in."""
     rows = db().execute(
         "SELECT id, role, content, created_at FROM notes ORDER BY id DESC LIMIT ?",
         (limit,),
@@ -206,7 +206,7 @@ def save_memories(
     note_count: int,
     last_note_id: int,
 ) -> Episode:
-    """Write one episode, its facts, and move the cursor — all or nothing.
+    """Write one episode, its facts, and move the cursor - all or nothing.
 
     Wrapped in a single transaction: a crash halfway through must not leave facts
     pointing at an episode that was never written, nor a cursor claiming work that

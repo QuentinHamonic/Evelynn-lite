@@ -5,7 +5,7 @@ what has not been digested yet, and writes two things of different natures: one 
 (the moment, told) and a handful of facts (knowledge, detached from the moment).
 
 The decision to run and the work itself are kept apart. Deciding needs no model and no
-network, so it can be tested exhaustively in microseconds — including the cases where the
+network, so it can be tested exhaustively in microseconds - including the cases where the
 right answer is to do nothing.
 """
 
@@ -36,7 +36,7 @@ Rules:
 - Each statement must make sense on its own, months from now, without the conversation.
 - The quote must be copied word for word from the transcript. Do not paraphrase it.
 - Only what was actually said. Never add knowledge of your own about people, companies
-  or places, however confident you are — if it is not in the transcript, it is not a
+  or places, however confident you are - if it is not in the transcript, it is not a
   memory of this conversation.
 - Skip pleasantries, and skip anything the agent said about itself.
 - Return an empty list if nothing is worth keeping. That is a valid answer.
@@ -48,7 +48,7 @@ Transcript:
 
 @dataclass(frozen=True)
 class Decision:
-    """Whether to run a pass, and why — including when the answer is no."""
+    """Whether to run a pass, and why - including when the answer is no."""
 
     should_run: bool
     reason: str
@@ -82,7 +82,7 @@ def _evidence(notes: list[storage.Note]) -> str:
     consolidation. Every quote checked out, and the memory was still fabricated.
 
     An agent cannot attest to its own inventions. Its replies stay in the transcript it
-    reads — context matters for writing a decent summary — but they are not admissible
+    reads - context matters for writing a decent summary - but they are not admissible
     as proof of anything.
     """
     return "\n".join(n.content for n in notes if n.role == "user")
@@ -97,7 +97,7 @@ def _normalise(text: str) -> str:
     """
     lowered = text.lower()
     for fancy, plain in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'),
-                         ("–", "-"), ("—", "-")):
+                         ("–", "-"), ("-", "-")):
         lowered = lowered.replace(fancy, plain)
     return " ".join(lowered.split())
 
@@ -118,10 +118,10 @@ def _check_facts(raw: object, transcript: str) -> list[ExtractedFact]:
 
     Nothing is discarded for being ungrounded: an invented memory is the most
     interesting thing this demo can show, and hiding it would only make the problem
-    invisible — which is exactly how it gets shipped. It is labelled instead, and
+    invisible - which is exactly how it gets shipped. It is labelled instead, and
     step 5 can then decide whether to recall it.
 
-    The check is deliberately strict — the quote must appear in the transcript. A model
+    The check is deliberately strict - the quote must appear in the transcript. A model
     that paraphrases its own evidence is a model that is no longer quoting.
     """
     if isinstance(raw, dict):
@@ -157,7 +157,7 @@ async def run(model: str, embedding_model: str | None = None) -> dict:
     if not decision.should_run:
         return {"ran": False, "reason": decision.reason}
 
-    # The model reads the whole exchange — its own replies included, because they carry
+    # The model reads the whole exchange - its own replies included, because they carry
     # context. But quotes are checked against the person's words only: an agent must not
     # be able to certify what it made up itself.
     transcript = _transcript(notes)
@@ -173,7 +173,7 @@ async def run(model: str, embedding_model: str | None = None) -> dict:
 
     # Embed each fact as it is written, so recall never has to embed the whole store
     # at question time. Without an embedding model the vector is simply absent and
-    # recall falls back to keywords — the fact is still worth keeping.
+    # recall falls back to keywords - the fact is still worth keeping.
     rows = []
     for fact in facts:
         vector = None

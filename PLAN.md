@@ -1,4 +1,4 @@
-# Evelynn Lite — plan de construction
+# Evelynn Lite - plan de construction
 
 > Écrit le 2026-08-29, avant toute ligne de code.
 > Projet **distinct** d'Evelynn : aucun code n'est extrait, tout est réécrit en petit.
@@ -15,7 +15,7 @@ mémoire travailler à côté de la conversation**.
 
 ## 2. Ce que ça démontre
 
-Le projet ne montre pas des fonctionnalités. Il montre **des partis pris** — ce qui sépare
+Le projet ne montre pas des fonctionnalités. Il montre **des partis pris** - ce qui sépare
 une mémoire d'agent d'un simple historique de conversation.
 
 **Parler n'écrit pas de souvenir.** La conversation produit des notes brutes, rien de plus.
@@ -25,7 +25,7 @@ le plus contre-intuitif, donc celui qu'il faut mettre en scène.
 **Les souvenirs ne sont pas tous de même nature.** Un épisode raconté n'est pas un fait
 détaché de son moment. Deux mémoires distinctes, pas un sac unique.
 
-**Le rappel s'explique.** Chaque souvenir remonté affiche *pourquoi* il a été choisi —
+**Le rappel s'explique.** Chaque souvenir remonté affiche *pourquoi* il a été choisi -
 son score et son motif. C'est le reproche classique fait aux mémoires vectorielles, et
 c'est la meilleure réponse du projet.
 
@@ -33,7 +33,7 @@ c'est la meilleure réponse du projet.
 ce que trouvent les mots-clés, ce que trouve le sens. Le visiteur voit la différence en
 une ligne, sans qu'on la lui explique.
 
-**L'oubli est une décision.** Un souvenir peut s'éteindre sans être supprimé — invisible au
+**L'oubli est une décision.** Un souvenir peut s'éteindre sans être supprimé - invisible au
 rappel, toujours présent, réactivable.
 
 Si ces cinq choses sont visibles en lançant le conteneur, le squelette est là.
@@ -45,7 +45,7 @@ de notes, pas de calendrier. Ces projets existent déjà et sont bien meilleurs 
 terrain. Ici, une seule idée, montrée mieux que partout ailleurs.
 
 **Pas Mnemis bis.** [Mnemis](https://github.com/QuentinHamonic/Mnemis) montre déjà le
-*retrieval* — BM25, fusion, reclassement. Evelynn Lite montre le **cycle** : écrire,
+*retrieval* - BM25, fusion, reclassement. Evelynn Lite montre le **cycle** : écrire,
 consolider, oublier, rappeler. Les deux se répondent, le README y renvoie.
 
 **Pas une Evelynn amputée.** Aucune extraction depuis le dépôt Evelynn. Réécrire en petit
@@ -57,7 +57,7 @@ La preuve de code, c'est Mnemis et `projet-jpa`.
 La phrase à garder en tête du README, celle qui protège du glissement :
 
 > Ce projet ne cherche pas à être un espace de travail IA. Il montre une seule chose :
-> comment une mémoire d'agent se construit, s'oublie et se rappelle — et pourquoi.
+> comment une mémoire d'agent se construit, s'oublie et se rappelle - et pourquoi.
 
 ## 4. Décisions actées
 
@@ -74,7 +74,7 @@ zéro dépendance ajoutée au conteneur, pas de `torch`, pas de bibliothèque de
 modèle d'embedding est téléchargé par l'utilisateur, comme son modèle de chat.
 
 **Pas de base vectorielle.** Les vecteurs vivent dans SQLite, la similarité se calcule en
-`numpy` sur l'ensemble des souvenirs. Instantané jusqu'à plusieurs milliers d'entrées — et
+`numpy` sur l'ensemble des souvenirs. Instantané jusqu'à plusieurs milliers d'entrées - et
 une base vectorielle ici doublonnerait Mnemis pour rien.
 
 **Pas de framework front.** Une page HTML et un peu de JavaScript. FastAPI et SQLite côté
@@ -85,7 +85,7 @@ serveur, comme Evelynn, en dix fois plus simple.
 Chacune a un **critère de fin observable**. Une étape n'est finie que lorsqu'on peut le
 constater, pas lorsque le code est écrit.
 
-### Étape 0 — Le squelette qui tourne
+### Étape 0 - Le squelette qui tourne
 
 Docker, une page presque vide, un point de santé.
 
@@ -96,7 +96,7 @@ celui qui clone. On branche le chemin complet avant de le remplir.
 **Fini quand** : sur une machine vierge, `git clone` puis `docker compose up` ouvre une page
 qui répond.
 
-### Étape 1 — Brancher son modèle
+### Étape 1 - Brancher son modèle
 
 On interroge l'Ollama de l'utilisateur, on liste ses modèles, il en choisit un. Un bouton
 teste la connexion et le dit.
@@ -107,7 +107,7 @@ teste la connexion et le dit.
 obtient une réponse du modèle choisi. Un utilisateur sans Ollama voit un message clair, pas
 un écran vide.
 
-### Étape 2 — Parler, et ne rien mémoriser
+### Étape 2 - Parler, et ne rien mémoriser
 
 Un chat minimal. À droite : « notes brutes : 4 messages ». Rien d'autre.
 
@@ -115,31 +115,31 @@ Un chat minimal. À droite : « notes brutes : 4 messages ». Rien d'autre.
 
 **Fini quand** : on échange trois messages et la colonne de droite ne montre que des notes.
 
-### Étape 3 — Consolider
+### Étape 3 - Consolider
 
 Un bouton « Digérer », déclenché par le visiteur lui-même. Les notes deviennent un épisode
 et des faits, qui **apparaissent** à droite.
 
-*C'est le cœur de la démonstration — le moment de bascule.*
+*C'est le cœur de la démonstration - le moment de bascule.*
 
 **Fini quand** : après le clic, des souvenirs structurés apparaissent, et les notes brutes
 restent visibles à part.
 
-### Étape 4 — La provenance : d'où vient ce souvenir
+### Étape 4 - La provenance : d'où vient ce souvenir
 
 Chaque fait extrait doit citer **l'extrait exact du transcript** qui le justifie. Un fait
 dont la citation ne se retrouve pas dans ce qui a été dit est marqué **non vérifié** et
 s'affiche comme tel.
 
 *Pourquoi cette étape existe :* à la première exécution réelle de l'étape 3, le modèle a
-inventé un fait qui n'avait jamais été dit — les domaines de recherche d'un laboratoire —
+inventé un fait qui n'avait jamais été dit - les domaines de recherche d'un laboratoire -
 malgré un prompt l'interdisant. Ce n'est pas un accident de réglage, c'est le défaut
 central des mémoires d'agent : une fois écrit, rien ne distingue l'invention du vrai.
 
 **Fini quand** : on provoque une invention, et l'écran la signale au lieu de la ranger
 avec les autres.
 
-### Étape 5 — Rappeler, avec les raisons
+### Étape 5 - Rappeler, avec les raisons
 
 À la question suivante, la colonne de droite montre **quels souvenirs sont entrés dans le
 prompt**, avec leur score et leur motif. Les deux voies de recherche s'affichent côte à
@@ -155,7 +155,7 @@ retrouvé. L'écran affiche les deux barres côte à côte et le motif.
 
 Ce que la mesure a appris en passant, et qui ne se devinait pas : le seuil de similarité
 n'est pas transférable d'un modèle d'embedding à l'autre, et surtout, une question **sans
-sujet** (« rappelle-moi ce que j'ai dit ») marque 0,37 — exactement le score que donnent
+sujet** (« rappelle-moi ce que j'ai dit ») marque 0,37 - exactement le score que donnent
 « comment faire du pain » ou « explique Kubernetes » contre les mêmes souvenirs. Aucun seuil
 ne peut les séparer. Ce n'est pas un réglage raté : cette question ne parle de rien, donc il
 n'y a rien à rapprocher. Les chiffres sont gravés dans `app/recall.py` et dans un test
@@ -163,21 +163,21 @@ paramétré, pour qu'on ne les rebouge pas à l'aveugle.
 
 **Si le projet s'arrête ici, il est déjà complet.** Le squelette est visible.
 
-### Étape 6 — Oublier *(bonus)*
+### Étape 6 - Oublier *(bonus)*
 
 Un souvenir peut s'éteindre : grisé, absent du rappel, toujours en base, réactivable.
 
 **Fini quand** : on éteint un souvenir, il disparaît des rappels suivants sans disparaître
 de l'écran.
 
-**FAIT le 2026-08-30, vérifié en vrai** — et sur la base déjà remplie par l'étape 5, donc la
+**FAIT le 2026-08-30, vérifié en vrai** - et sur la base déjà remplie par l'étape 5, donc la
 migration additive est validée au passage. Avant : la question « what vessel is being
 repaired » ramène 2 souvenirs. On éteint « The person is restoring a 1972 Folkboat ». Après :
 elle en ramène 1. Le souvenir éteint est toujours à l'écran, barré, daté, avec sa citation
 d'origine intacte. On le rallume : il revient. Un identifiant inconnu répond 404.
 
 Le point de conception : **oublier n'est pas supprimer.** La ligne reste en base. Supprimer
-aurait été plus court et strictement pire — plus moyen de distinguer un souvenir abandonné
+aurait été plus court et strictement pire - plus moyen de distinguer un souvenir abandonné
 volontairement d'un souvenir jamais appris, et rien de réversible. Vérifié par mutation :
 remplacer la mise à jour par un `DELETE` fait rougir les tests.
 
@@ -185,7 +185,7 @@ Nuance à ne pas confondre avec l'étape 5 : un souvenir **non prouvé** est mon
 rappel mais pas injecté (c'est un jugement du système, il doit se voir) ; un souvenir
 **éteint** ne remonte plus du tout (c'est une décision de la personne, elle doit tenir).
 
-### Étape 7 — Le README
+### Étape 7 - Le README
 
 Il porte la moitié de la valeur : les partis pris, pourquoi la consolidation est différée,
 pourquoi le rappel est explicable. C'est ce qu'on lira **avant** de lancer le conteneur.
@@ -210,7 +210,7 @@ du projet parent, ce que ce dépôt ne peut pas étayer. Remplacée par ce qui e
 ## 6. Points de friction connus
 
 Ils sont écrits ici parce qu'ils font échouer les premiers lancements, et qu'on les
-traitera au moment où ils tombent — pas après.
+traitera au moment où ils tombent - pas après.
 
 **Ollama n'est pas joignable depuis le conteneur par `localhost`.** Il tourne sur la machine
 hôte. Il faut `host.docker.internal` (ou son équivalent Linux), et rendre l'adresse
@@ -218,7 +218,7 @@ configurable. À traiter dès l'étape 1 : c'est le piège classique du premier 
 
 **L'utilisateur n'aura pas de modèle d'embedding installé**, et il ne le saura pas. La liste
 doit distinguer les modèles de chat et d'embedding. Sans modèle d'embedding, l'application
-**le dit** et retombe sur la recherche par mots-clés — jamais un écran vide, jamais un
+**le dit** et retombe sur la recherche par mots-clés - jamais un écran vide, jamais un
 plantage.
 
 **La colonne de droite est le vrai travail.** Pas la mémoire : sa mise en scène. Quoi
@@ -281,5 +281,5 @@ Trois défauts trouvés en les **regardant**, ce qui est tout l'intérêt de les
 première série affichait `gemma3:4b` alors que `mistral-small:24b` avait écrit ces souvenirs
 (le rechargement de page remet les sélecteurs sur le premier nom) : une capture qui ment sur
 son modèle. Le compteur affichait « 1 EPISODES ». Et la dernière éteignait un souvenir absent
-du rappel, donc ne démontrait rien — elle éteint maintenant celui que la recherche venait de
+du rappel, donc ne démontrait rien - elle éteint maintenant celui que la recherche venait de
 rendre, et on voit les résultats passer de deux à un.

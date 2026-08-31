@@ -1,4 +1,4 @@
-"""Acceptance tests for step 4 — where a memory came from.
+"""Acceptance tests for step 4 - where a memory came from.
 
 This step exists because of something that happened, not something imagined: on the very
 first real run of step 3, the model wrote a fact the conversation never contained. The
@@ -113,7 +113,7 @@ def test_a_model_ignoring_the_schema_still_works(a_model_returning):
 def test_typography_does_not_decide_whether_a_memory_is_trusted():
     """Models swap straight quotes for curly ones when copying. That says nothing."""
     facts = consolidation._check_facts(
-        [{"statement": "s", "quote": "Arka’s project — Evelynn"}],
+        [{"statement": "s", "quote": "Arka’s project - Evelynn"}],
         "Person: Arka's project - Evelynn is a memory agent.",
     )
 
@@ -157,12 +157,12 @@ def test_the_agent_cannot_quote_itself_as_proof(a_model_returning):
     storage.write_note("user", "I am applying for an internship at Naver Labs Europe.")
     storage.write_note(
         "assistant",
-        "Naver Labs Europe focuses on large language models and robotics — a great fit!",
+        "Naver Labs Europe focuses on large language models and robotics - a great fit!",
     )
     a_model_returning([
         {
             "statement": "Naver Labs Europe focuses on large language models.",
-            # Really present in the exchange — but the agent said it, not the person.
+            # Really present in the exchange - but the agent said it, not the person.
             "quote": "Naver Labs Europe focuses on large language models and robotics",
         }
     ])

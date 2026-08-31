@@ -9,7 +9,7 @@ venv/
 .pytest_cache/
 .ruff_cache/
 
-# Local data — the demo writes its database at runtime, it is never committed
+# Local data - the demo writes its database at runtime, it is never committed
 data/
 *.db
 *.sqlite3

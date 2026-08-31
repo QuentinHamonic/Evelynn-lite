@@ -1,7 +1,7 @@
 """Acceptance tests for the walking skeleton.
 
-These start from the real entry point — the ASGI app itself, mounted as a browser
-would reach it — not from an internal function. A test that proves a component works
+These start from the real entry point - the ASGI app itself, mounted as a browser
+would reach it - not from an internal function. A test that proves a component works
 does not prove the product ever calls it.
 """
 
@@ -32,7 +32,7 @@ def test_the_page_tells_a_dead_server_from_a_dead_ollama():
     """An empty screen and a broken backend must never look the same to the visitor.
 
     Step 0 checked that the page probed /health. Step 1 replaced that probe with
-    /api/models, which carries the same signal plus the model list — so the assertion
+    /api/models, which carries the same signal plus the model list - so the assertion
     moved with it. The requirement did not weaken, it got stricter: the page must now
     distinguish *two* failures, our server being down and Ollama being down, because
     they call for different actions from the user.

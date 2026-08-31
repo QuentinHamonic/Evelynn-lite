@@ -1,8 +1,8 @@
-"""Evelynn Lite — a small, self-contained demo of how an agent's memory works.
+"""Evelynn Lite - a small, self-contained demo of how an agent's memory works.
 
 This module is deliberately thin. It is the *walking skeleton*: the whole path from
 the browser to the server exists and runs before any memory logic is written. Wiring
-first, features second — a component that works but is never reached is worth nothing.
+first, features second - a component that works but is never reached is worth nothing.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ app = FastAPI(
     description="Watch an agent's memory being built, forgotten and recalled.",
     version="0.1.0",
     # No interactive docs *and* no schema: this is a demo page, not a public API.
-    # Disabling docs_url alone still serves /openapi.json, which lists every route —
+    # Disabling docs_url alone still serves /openapi.json, which lists every route -
     # the test caught that. Reducing surface means closing all three.
     docs_url=None,
     redoc_url=None,
@@ -75,7 +75,7 @@ def _reject_embedding_model(name: str | None, allowed: list[str]) -> str | None:
     """Only ever pass on an embedding model Ollama itself reported.
 
     Same rule as chat models: a name arriving from the browser is a request, not a fact.
-    An unknown one is dropped rather than refused — the page keeps working on keywords,
+    An unknown one is dropped rather than refused - the page keeps working on keywords,
     which is exactly the degraded mode this project wants to be able to show.
     """
     return name if name and name in allowed else None
@@ -86,7 +86,7 @@ def health() -> dict[str, str]:
     """Liveness probe.
 
     Used by Docker's healthcheck and by the acceptance test. It answers a single
-    question — *is the server actually reachable?* — and nothing else, so that a
+    question - *is the server actually reachable?* - and nothing else, so that a
     failure here always means the same thing.
     """
     return {"status": "ok", "service": "evelynn-lite"}
@@ -159,7 +159,7 @@ async def chat(request: ChatRequest) -> JSONResponse:
     history = [{"role": n.role, "content": n.content} for n in storage.recent_notes()]
 
     # Only proven memories are put in front of the model. An unproven one is still
-    # returned to the page — the visitor sees it was found and deliberately held back.
+    # returned to the page - the visitor sees it was found and deliberately held back.
     injected = [r for r in recalled if r.injected]
     if injected:
         remembered = "\n".join(f"- {r.fact.content}" for r in injected)
@@ -188,7 +188,7 @@ def _as_json(recalled: list[recall.Recalled]) -> list[dict[str, object]]:
     """Send back the scores and the reasons, not just the winners.
 
     A recall that shows only its result asks to be trusted. Showing both scores lets
-    anyone see which of the two searches did the work — and that is the whole
+    anyone see which of the two searches did the work - and that is the whole
     demonstration on this screen.
     """
     return [
@@ -283,7 +283,7 @@ async def consolidate(request: ConsolidateRequest) -> JSONResponse:
 
 @app.post("/api/memory/facts/{fact_id}/forget")
 def forget(fact_id: int, request: ForgetRequest) -> JSONResponse:
-    """Stop a memory from coming back — without erasing it.
+    """Stop a memory from coming back - without erasing it.
 
     The row is kept and stays on screen, marked and dated. Deleting would be easier and
     strictly worse: nobody could then tell a memory that was deliberately dropped from
@@ -300,7 +300,7 @@ def forget(fact_id: int, request: ForgetRequest) -> JSONResponse:
 
 @app.post("/api/reset")
 def reset() -> dict[str, str]:
-    """Start over — so the demo can be replayed from scratch."""
+    """Start over - so the demo can be replayed from scratch."""
     storage.reset()
     return {"status": "cleared"}
 

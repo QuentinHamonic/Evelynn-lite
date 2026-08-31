@@ -1,4 +1,4 @@
-"""Acceptance tests for step 2 — talking, and storing nothing but notes.
+"""Acceptance tests for step 2 - talking, and storing nothing but notes.
 
 What these guard is the *absence* of something: after a conversation, there must be a
 transcript and no memories at all. The emptiness is the design, not an unfinished part,

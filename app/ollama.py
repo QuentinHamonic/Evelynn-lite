@@ -3,7 +3,7 @@
 This project ships no model. It asks the Ollama already running on the user's machine
 which models *they* have, and lets them pick one. Nothing to configure, nothing to guess.
 
-The base URL comes from the server's configuration only — never from the browser. Letting
+The base URL comes from the server's configuration only - never from the browser. Letting
 a page choose which address the server calls would turn this demo into an open proxy for
 anything reachable from the container.
 """
@@ -59,7 +59,7 @@ async def list_models() -> Models:
     """Ask Ollama what is installed, split into chat models and embedding models.
 
     Ollama reports a `capabilities` list per model, so this is read from the source
-    rather than guessed from names — "nomic-embed-text" happens to say what it is, but
+    rather than guessed from names - "nomic-embed-text" happens to say what it is, but
     plenty of models do not.
     """
     try:
@@ -92,7 +92,7 @@ async def chat(model: str, history: list[dict[str, str]]) -> str:
     """Answer, given the raw transcript so far.
 
     Note what this does *not* do: it looks up nothing. The continuity a visitor feels at
-    this step comes entirely from replaying the transcript — which is exactly how a plain
+    this step comes entirely from replaying the transcript - which is exactly how a plain
     chatbot works, and exactly what a memory is not. Once the transcript scrolls past the
     window, that continuity is gone. Step 3 is where something durable starts to exist.
     """
@@ -112,7 +112,7 @@ async def extract_json(model: str, prompt: str) -> dict:
     """Ask the model for structured output, and insist on getting it.
 
     Ollama's `format: "json"` constrains generation to valid JSON, which small models
-    otherwise get wrong often enough to be unusable — a stray sentence before the object,
+    otherwise get wrong often enough to be unusable - a stray sentence before the object,
     a trailing comma, a code fence. Constraining the decoder is far more reliable than
     asking politely in the prompt and repairing the mess afterwards.
     """
@@ -143,7 +143,7 @@ async def embed(model: str, text: str) -> list[float]:
 
     Going through Ollama means the container needs no machine-learning stack of its own:
     no PyTorch, no model library, nothing to download at build time. The user already has
-    a model server running — it may as well do this too.
+    a model server running - it may as well do this too.
     """
     try:
         async with httpx.AsyncClient(timeout=GENERATE_TIMEOUT_S) as client:

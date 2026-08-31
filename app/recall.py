@@ -1,4 +1,4 @@
-"""Bringing memories back — and saying why.
+"""Bringing memories back - and saying why.
 
 Two searches run over the same question. One looks for the words, the other for the
 meaning. Showing both side by side is the point: it takes one line on screen to see why
@@ -25,15 +25,15 @@ MAX_RECALLED = 4
 #:
 #: Calibrated against qwen3-embedding:0.6b on 2026-08-30, not guessed. Two memories about
 #: restoring a boat were scored against six questions. Genuine reformulations landed at
-#: 0.75 and 0.57; deliberately unrelated questions — sourdough, Peru, Kubernetes — topped
+#: 0.75 and 0.57; deliberately unrelated questions - sourdough, Peru, Kubernetes - topped
 #: out at 0.35. The gap between the two groups is wide, and 0.45 sits inside it.
 #:
 #: The number is a property of the model, not of this code: cosine scales differ between
 #: embedding models, so a value copied from one model means nothing under another. Anyone
 #: swapping the model should re-run that measurement rather than trust this constant.
 #:
-#: One thing the measurement settled: a question with no subject — "remind me what I
-#: said" — scored 0.37, indistinguishable from the unrelated ones. That is not a badly
+#: One thing the measurement settled: a question with no subject - "remind me what I
+#: said" - scored 0.37, indistinguishable from the unrelated ones. That is not a badly
 #: placed threshold. Such a question is *about nothing*, so there is nothing to match it
 #: against, and no threshold can separate it from noise. Semantic search answers questions
 #: that have a subject.
@@ -51,7 +51,7 @@ STOP_WORDS = {
 KEYWORD_MATCH = "matched words"
 SEMANTIC_MATCH = "matched meaning"
 BOTH = "matched words and meaning"
-UNPROVEN = "unproven — kept out of the prompt"
+UNPROVEN = "unproven - kept out of the prompt"
 NO_EMBEDDING = "no embedding stored"
 
 
@@ -130,7 +130,7 @@ def rank(
             reasons = [KEYWORD_MATCH if by_words else SEMANTIC_MATCH]
 
         # A memory nobody could prove was said does not get to shape the next answer.
-        # It is still shown — hiding it would hide the problem — but it stays out of the
+        # It is still shown - hiding it would hide the problem - but it stays out of the
         # prompt, so an invention cannot quietly reinforce itself over time.
         injected = fact.grounded
         if not fact.grounded:
@@ -155,12 +155,12 @@ def rank(
 async def for_question(question: str, embedding_model: str | None) -> list[Recalled]:
     """Rank the stored facts against a question, embedding it if we can.
 
-    Without an embedding model the semantic side is simply absent — the keyword search
+    Without an embedding model the semantic side is simply absent - the keyword search
     still answers. Degrading beats failing: a visitor who has not installed one should
     see less, not nothing.
     """
     # Only live memories are searched. A forgotten one is not filtered out further down
-    # with a reason attached, the way an unproven one is — it simply is not looked at.
+    # with a reason attached, the way an unproven one is - it simply is not looked at.
     # The two mechanisms answer different questions: *can this be trusted* (a judgement
     # the system makes, and must show) versus *should this still come back* (a decision
     # the person made, and expects to hold).

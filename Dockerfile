@@ -11,7 +11,7 @@ WORKDIR /srv
 
 # The source has to be here before installing: `pip install .` builds the package, so
 # copying pyproject.toml alone fails with "package directory 'app' does not exist".
-# Splitting this to cache dependencies would mean duplicating the dependency list —
+# Splitting this to cache dependencies would mean duplicating the dependency list -
 # not worth it for three packages that install in seconds.
 COPY pyproject.toml ./
 COPY app ./app

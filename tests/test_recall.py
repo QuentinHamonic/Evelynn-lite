@@ -1,4 +1,4 @@
-"""Acceptance tests for step 5 — memories come back, and say why.
+"""Acceptance tests for step 5 - memories come back, and say why.
 
 The claim being defended here is narrow and checkable: a question that shares no words
 with a memory still finds it, and the screen can explain which of the two searches did
@@ -87,11 +87,11 @@ def test_an_unrelated_memory_is_left_alone():
 @pytest.mark.parametrize(
     ("similarity", "should_be_found", "what_it_was"),
     [
-        (0.75, True, "a genuine reformulation — 'what vessel is being repaired'"),
+        (0.75, True, "a genuine reformulation - 'what vessel is being repaired'"),
         (0.57, True, "a related memory in the same conversation"),
-        (0.37, False, "a question about nothing — 'remind me what I said'"),
-        (0.35, False, "an unrelated question — 'explain kubernetes'"),
-        (0.29, False, "an unrelated question — 'what is the capital of Peru'"),
+        (0.37, False, "a question about nothing - 'remind me what I said'"),
+        (0.35, False, "an unrelated question - 'explain kubernetes'"),
+        (0.29, False, "an unrelated question - 'what is the capital of Peru'"),
     ],
 )
 def test_the_threshold_sits_in_the_gap_that_was_measured(similarity, should_be_found, what_it_was):
@@ -225,7 +225,7 @@ def test_only_proven_memories_reach_the_prompt(a_reachable_ollama, monkeypatch):
         summary="They talked.",
         facts=[
             ("Arka is building an agent", "building an agent", True, None),
-            # On topic — it shares the question's words, so it is held back for the
+            # On topic - it shares the question's words, so it is held back for the
             # only reason being tested here: nothing proves it was ever said.
             ("Arka is building the agent in Berlin", "", False, None),
         ],

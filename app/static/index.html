@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Evelynn Lite — an agent's memory, made visible</title>
+  <title>Evelynn Lite: an agent's memory, made visible</title>
   <style>
     :root {
       --bg: #12131a; --panel: #1a1c25; --line: #2a2d3a;
@@ -167,7 +167,7 @@
       <div class="body">
         <div class="lesson" id="lesson">
           <strong>Nothing here is a memory yet.</strong>
-          Talking only produces raw notes — a faithful transcript, and nothing more.
+          Talking only produces raw notes: a faithful transcript, and nothing more.
           What the model appears to remember right now is just the transcript being
           replayed to it on every turn. It disappears the moment the conversation
           outgrows its context window.
@@ -180,7 +180,7 @@
         <div id="ask" hidden>
           <div class="subhead bare">Ask the memory</div>
           <div class="composer search">
-            <input id="question" placeholder="Ask in different words — “what is he working on?”" />
+            <input id="question" placeholder="Ask in different words. “What is he working on?”" />
             <button id="search" class="ghost">Search</button>
           </div>
           <div id="recall"></div>
@@ -228,14 +228,14 @@
           // Degraded, not broken: the keyword search still answers, and the picker
           // says so rather than sitting there empty.
           embed.innerHTML = "<option value=''>no embedding model</option>";
-          say("No embedding model installed — recall will fall back to keyword search. Install one with: ollama pull nomic-embed-text", "warn");
+          say("No embedding model installed, so recall falls back to keyword search. Install one with: ollama pull nomic-embed-text", "warn");
         } else {
           embed.innerHTML = data.embedding.map((m) => `<option>${esc(m)}</option>`).join("");
           embed.disabled = false;
           say("");
         }
       } catch (err) {
-        say("Could not reach this app's server — " + err.message, "bad");
+        say("Could not reach this app's server. " + err.message, "bad");
       }
     }
 
@@ -265,7 +265,7 @@
         count(data.facts.length, "fact"),
       ].join(" · ");
 
-      // The button says what it would do — and, when disabled, why it would do nothing.
+      // The button says what it would do, and when disabled, why it would do nothing.
       const digest = $("digest");
       digest.disabled = !data.can_consolidate || !$("chat-model").value;
       digest.title = data.can_consolidate
@@ -295,9 +295,9 @@
                   </div>
                   ${f.grounded
                     ? `<span class="quote">“${esc(f.quote)}”</span>`
-                    : '<span class="flag">no evidence in the transcript — the model added this on its own</span>'}
+                    : '<span class="flag">no evidence in the transcript: the model added this on its own</span>'}
                   ${f.forgotten
-                    ? '<span class="gone">forgotten — still stored, no longer recalled</span>'
+                    ? '<span class="gone">forgotten, still stored, no longer recalled</span>'
                     : ""}
                 </div>`).join("")
             : "")
@@ -330,7 +330,7 @@
 
       const { results, semantic } = payload;
       if (!results.length) {
-        box.innerHTML = '<p class="empty">Nothing in memory matches that — yet.</p>';
+        box.innerHTML = '<p class="empty">Nothing in memory matches that. Not yet.</p>';
         return;
       }
 
@@ -338,8 +338,8 @@
         // Spelled out rather than left to the scores: a visitor should not have to
         // infer that a memory was found but deliberately kept out of the answer.
         const why = r.injected
-          ? `<div class="why">${esc(r.reasons.join(" · "))} — used in the answer</div>`
-          : `<div class="why blocked">${esc(r.reasons.join(" · "))} — shown, but not given to the model</div>`;
+          ? `<div class="why">${esc(r.reasons.join(" · "))} · used in the answer</div>`
+          : `<div class="why blocked">${esc(r.reasons.join(" · "))} · shown, but not given to the model</div>`;
         return `
           <div class="hit fresh${r.injected ? "" : " held-back"}">
             <div>${esc(r.content)}</div>
@@ -367,7 +367,7 @@
         if (res.ok) renderRecall(data);
         else say(data.error || "Search failed", "bad");
       } catch (err) {
-        say("Failed — " + err.message, "bad");
+        say("Failed. " + err.message, "bad");
       } finally {
         $("search").disabled = false;
       }
@@ -379,7 +379,7 @@
         renderMessages(data.notes);
         renderMemory(data);
       } catch (err) {
-        say("Lost the server — " + err.message, "bad");
+        say("Lost the server. " + err.message, "bad");
       }
     }
 
@@ -408,7 +408,7 @@
           renderRecall({ results: data.recalled, semantic: $("embed-model").value });
         }
       } catch (err) {
-        say("Failed — " + err.message, "bad");
+        say("Failed. " + err.message, "bad");
       } finally {
         $("send").disabled = false;
         refresh();
@@ -434,11 +434,11 @@
         if (!res.ok) say(data.error, "bad");
         else if (!data.ran) say(data.reason, "warn");
         else if (data.ungrounded)
-          say(`${data.notes_digested} notes → 1 episode, ${data.facts.length} facts — ` +
+          say(`${data.notes_digested} notes → 1 episode, ${data.facts.length} facts, ` +
               `${data.ungrounded} with no evidence in the transcript`, "warn");
         else say(`${data.notes_digested} notes → 1 episode, ${data.facts.length} facts`);
       } catch (err) {
-        say("Failed — " + err.message, "bad");
+        say("Failed. " + err.message, "bad");
       } finally {
         button.textContent = "Digest";
         await refresh();
@@ -462,7 +462,7 @@
         });
         if (!res.ok) say((await res.json()).error, "bad");
       } catch (err) {
-        say("Failed — " + err.message, "bad");
+        say("Failed. " + err.message, "bad");
       } finally {
         // Re-run the last question, so the effect on recall is visible immediately
         // rather than only on the next thing typed.

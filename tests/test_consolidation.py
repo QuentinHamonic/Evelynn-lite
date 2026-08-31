@@ -1,4 +1,4 @@
-"""Acceptance tests for step 3 — notes become memories.
+"""Acceptance tests for step 3 - notes become memories.
 
 Two of these guard lessons that cost real time on the larger project this one is drawn
 from: pressing the button twice must not duplicate anything, and a model failing must
@@ -16,7 +16,7 @@ client = TestClient(app)
 
 
 def a_conversation(turns: int = 1) -> None:
-    """Write raw notes directly — this step is about digesting them, not producing them."""
+    """Write raw notes directly - this step is about digesting them, not producing them."""
     for i in range(turns):
         storage.write_note("user", f"My name is Arka and I work on project {i}.")
         storage.write_note("assistant", f"Good to know, Arka. Project {i} sounds interesting.")
@@ -78,7 +78,7 @@ def test_pressing_digest_twice_changes_nothing(a_model_that_extracts):
     """The lesson from the parent project: a second pass over digested notes is waste.
 
     Without a cursor, the same transcript would be summarised again and the memories
-    duplicated — or the guard would catch it after having already paid for a generation.
+    duplicated - or the guard would catch it after having already paid for a generation.
     """
     a_conversation()
     client.post("/api/consolidate", json={"model": "qwen3:8b"})
@@ -123,7 +123,7 @@ def test_a_failed_pass_keeps_the_material(monkeypatch):
 
 
 def test_an_empty_episode_is_refused(monkeypatch):
-    """No summary means nothing was understood — better to retry than to store noise."""
+    """No summary means nothing was understood - better to retry than to store noise."""
 
     async def fake_list():
         return ollama.Models(chat=["qwen3:8b"], embedding=[])

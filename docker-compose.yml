@@ -8,7 +8,7 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       # Where the user's own Ollama lives. From inside a container, "localhost" is
-      # the container itself — the host is reached through host.docker.internal.
+      # the container itself - the host is reached through host.docker.internal.
       # Used from step 1 on; declared here so the first run already carries it.
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
     extra_hosts:

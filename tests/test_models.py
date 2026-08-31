@@ -1,7 +1,7 @@
-"""Acceptance tests for step 1 — plugging in your own model.
+"""Acceptance tests for step 1 - plugging in your own model.
 
 Ollama is replaced here, on purpose: these tests must pass on a machine that does not
-run it. What they guard is our behaviour — what we show, what we refuse — not Ollama's.
+run it. What they guard is our behaviour - what we show, what we refuse - not Ollama's.
 """
 
 import pytest
@@ -114,4 +114,6 @@ def test_the_page_guides_when_no_embedding_model_is_installed():
     body = client.get("/").text
 
     assert "ollama pull" in body, "the page must say how to install a missing model"
-    assert "fall back to keyword search" in body, "and what happens without it"
+    # Matched on the stable part of the sentence, so rewording the message does not
+    # break a test that is about the promise, not the phrasing.
+    assert "back to keyword search" in body, "and what happens without it"
